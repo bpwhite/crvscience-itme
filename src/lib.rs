@@ -220,4 +220,37 @@ mod tests {
         let empty_csv = crate::engine::SimulationWorld::export_epoch_comparative_csv(&empty);
         assert_eq!(empty_csv.lines().count(), 1);
     }
+
+    #[test]
+    fn unit_test_planetary_sensitivity_sweep_stats_and_exports() {
+        let report =
+            crate::engine::SimulationWorld::run_planetary_sensitivity_sweep(20250813, 3, 6);
+        assert_eq!(report.seed_count, 3);
+        assert_eq!(report.ticks_per_epoch, 6);
+        assert_eq!(report.conditions.len(), 3);
+        assert_eq!(report.conditions[0].condition_id, "baseline");
+        assert_eq!(report.conditions[1].condition_id, "high_geothermal");
+        assert_eq!(report.conditions[2].condition_id, "extractive_stress");
+
+        for c in &report.conditions {
+            assert!(c.opop_final.mean.is_finite() && c.opop_final.std_dev >= 0.0);
+            assert!(c.opop_final.min <= c.opop_final.mean && c.opop_final.mean <= c.opop_final.max);
+            assert!(c.heritable_mi_bits.mean > 0.0);
+            assert!((0.0..=1.0).contains(&c.gaia_closure_fraction));
+        }
+        assert!(
+            report.conditions[2].co2_ppm.mean > report.conditions[0].co2_ppm.mean,
+            "extractive stress should raise mean CO2 above baseline ({} vs {})",
+            report.conditions[2].co2_ppm.mean,
+            report.conditions[0].co2_ppm.mean
+        );
+
+        let json = crate::engine::SimulationWorld::export_sensitivity_sweep_json(&report);
+        assert!(json.contains("\"schema_version\": \"itme-sensitivity-sweep/v1\""));
+        assert!(json.contains("\"high_geothermal\""));
+
+        let csv = crate::engine::SimulationWorld::export_sensitivity_sweep_csv(&report);
+        assert_eq!(csv.lines().count(), 4, "header + 3 condition rows");
+        assert!(csv.contains("extractive_stress"));
+    }
 }

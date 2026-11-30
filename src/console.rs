@@ -36,6 +36,9 @@ pub struct ConsoleOptions {
     pub csv_path: Option<String>,
     pub epoch_summary_json_path: Option<String>,
     pub epoch_summary_csv_path: Option<String>,
+    pub sensitivity_json_path: Option<String>,
+    pub sensitivity_csv_path: Option<String>,
+    pub sweep_seeds: Option<usize>,
     pub svg_path: Option<String>,
     pub newick_path: Option<String>,
     pub phylo_svg_path: Option<String>,
@@ -53,6 +56,9 @@ impl Default for ConsoleOptions {
             csv_path: None,
             epoch_summary_json_path: None,
             epoch_summary_csv_path: None,
+            sensitivity_json_path: None,
+            sensitivity_csv_path: None,
+            sweep_seeds: None,
             svg_path: None,
             newick_path: None,
             phylo_svg_path: None,
@@ -111,6 +117,12 @@ pub fn run_grand_trajectory_headless(opts: &ConsoleOptions) -> io::Result<()> {
             write_file_creating_dirs(cp, &SimulationWorld::export_epoch_comparative_csv(&digest))?;
             println!("[Export] Wrote ITME v23.0 multi-epoch habitability & turnover CSV to: {cp}");
         }
+    }
+    if opts.sweep_seeds.is_some()
+        || opts.sensitivity_json_path.is_some()
+        || opts.sensitivity_csv_path.is_some()
+    {
+        run_sensitivity_sweep_outputs(opts)?;
     }
     if let Some(ref sp) = opts.svg_path {
         write_file_creating_dirs(sp, &world.build_stage_atlas_svg())?;
@@ -374,7 +386,52 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
         }
     }
 
+    if opts.sweep_seeds.is_some()
+        || opts.sensitivity_json_path.is_some()
+        || opts.sensitivity_csv_path.is_some()
+    {
+        run_sensitivity_sweep_outputs(opts)?;
+    }
+
     println!("\nHeadless ITME v23.0 (v2.3.0) anaerobic MRO, apicoplast & symbiogenesis simulation completed.");
+    Ok(())
+}
+
+fn run_sensitivity_sweep_outputs(opts: &ConsoleOptions) -> io::Result<()> {
+    let n_seeds = opts.sweep_seeds.unwrap_or(5).clamp(1, 32);
+    let ticks = opts.steps_per_regime.clamp(4, 24);
+    let report = SimulationWorld::run_planetary_sensitivity_sweep(opts.seed, n_seeds, ticks);
+    println!("\n-----------------------------------------------------------------------------------------------------------------------------------");
+    println!(
+        " ITME v23.0 MULTI-SEED SENSITIVITY SWEEP (base_seed={}, seeds={}, ticks/epoch={})",
+        report.base_seed, report.seed_count, report.ticks_per_epoch
+    );
+    println!(
+        " {:<36} {:>14} {:>14} {:>10} {:>10} {:>8} {:>8}",
+        "Condition", "O_pop (mean±sd)", "MI_bits", "O2(PAL)", "CO2(ppm)", "Habit.", "Gaia%"
+    );
+    for c in &report.conditions {
+        println!(
+            " {:<36} {:>7.1}±{:<6.1} {:>7.1}±{:<6.1} {:>10.3} {:>10.1} {:>8.3} {:>7.1}%",
+            c.label,
+            c.opop_final.mean,
+            c.opop_final.std_dev,
+            c.heritable_mi_bits.mean,
+            c.heritable_mi_bits.std_dev,
+            c.o2_pal.mean,
+            c.co2_ppm.mean,
+            c.habitability_index.mean,
+            c.gaia_closure_fraction * 100.0
+        );
+    }
+    if let Some(ref jp) = opts.sensitivity_json_path {
+        write_file_creating_dirs(jp, &SimulationWorld::export_sensitivity_sweep_json(&report))?;
+        println!("[Export] Wrote ITME v23.0 multi-seed sensitivity sweep JSON to: {jp}");
+    }
+    if let Some(ref cp) = opts.sensitivity_csv_path {
+        write_file_creating_dirs(cp, &SimulationWorld::export_sensitivity_sweep_csv(&report))?;
+        println!("[Export] Wrote ITME v23.0 multi-seed sensitivity sweep CSV to: {cp}");
+    }
     Ok(())
 }
 

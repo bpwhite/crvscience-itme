@@ -1329,6 +1329,40 @@ pub struct MultiEpochComparativeDigest {
     pub epochs: Vec<EpochHabitabilityTurnoverSummary>,
 }
 
+/// Descriptive ensemble statistics (`mean`, `std_dev`, `min`, `max`) across deterministic PRNG seeds.
+#[derive(Clone, Debug)]
+pub struct EnsembleStatSummary {
+    pub mean: f64,
+    pub std_dev: f64,
+    pub min: f64,
+    pub max: f64,
+}
+
+/// Multi-seed 8-epoch grand-trajectory ensemble summary for a single planetary forcing condition.
+#[derive(Clone, Debug)]
+pub struct SensitivityConditionSummary {
+    pub condition_id: String,
+    pub label: String,
+    pub seed_count: usize,
+    pub ticks_per_epoch: usize,
+    pub opop_final: EnsembleStatSummary,
+    pub heritable_mi_bits: EnsembleStatSummary,
+    pub o2_pal: EnsembleStatSummary,
+    pub co2_ppm: EnsembleStatSummary,
+    pub habitability_index: EnsembleStatSummary,
+    pub turnover_index: EnsembleStatSummary,
+    pub gaia_closure_fraction: f64,
+}
+
+/// Comparative multi-seed ensemble sensitivity sweep across baseline, geothermal, and extractive stress regimes.
+#[derive(Clone, Debug)]
+pub struct PlanetarySensitivitySweepReport {
+    pub base_seed: u64,
+    pub seed_count: usize,
+    pub ticks_per_epoch: usize,
+    pub conditions: Vec<SensitivityConditionSummary>,
+}
+
 /// Emergent ecological & individuality guild determined by sequence motifs, mixotrophic kleptoplasty,
 /// primary/secondary/tertiary endosymbiotic organelle fixation, anaerobic MRO reduction, and secondary
 /// reductive evolution of photosynthetic holobionts into parasitic apicoplast-bearing lineages.

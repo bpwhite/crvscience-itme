@@ -21,7 +21,7 @@ Native Rust (`#![forbid(unsafe_code)]` library, `#![deny(unsafe_code)]` binary o
 cargo run --release                                                                                       # Interactive Live Multi-Epoch GUI
 cargo run --release -- --headless --grand-trajectory --export-newick grand.nhx --export-phylo-svg grand.svg # Continuous 8-Epoch Grand Benchmark
 cargo check --no-default-features --all-targets                                                           # Verify Headless Build Without GUI Deps
-cargo test --all-targets --release                                                                        # Run all 45 Unit, Geometry, Validation & 24 Regime Suites
+cargo test --all-targets --release                                                                        # Run all 46 Unit, Geometry, Validation & 24 Regime Suites
 ```
 
 ## GUI Controls & Hotkeys
@@ -38,7 +38,7 @@ Global keyboard shortcuts are guarded by `!ctx.wants_keyboard_input()` so text i
 | `6` | Switch to `4.25 Ga Timeline` (available in coupled `PlanetaryBiosphere` mode) |
 | `F1` / `Esc` | Toggle `About ITME` modal (`F1`); close modal or return to Main Menu (`Esc`) |
 | **Mouse Drag / Scroll** | Orbit 3D structure camera (`yaw`/`pitch`) and zoom (`0.45x..2.8x`) |
-| **`Export...` Dropdown** | Consolidated menu for Telemetry `.csv`, Multi-Epoch Habitability & Turnover `.json`/`.csv`, Stage Atlas `.svg`, Extended Newick `.nhx`, and Phylogram `.svg` |
+| **`Export...` Dropdown** | Consolidated menu for Telemetry `.csv`, Multi-Epoch Habitability & Turnover `.json`/`.csv`, Multi-Seed Planetary Sensitivity Sweep `.json`/`.csv`, Stage Atlas `.svg`, Extended Newick `.nhx`, and Phylogram `.svg` |
 | **`Milestones [-/+]`** | Collapsible toggle hiding/showing domain milestone pulse buttons to maximize canvas area |
 | **Telemetry Crosshair** | Hover bottom plots to inspect synchronized `Ga`, tick `step`, cursor `Y`, and series values (`O2 (PAL Index)`, `N/P`, `Order O`, domain curves) |
 
@@ -59,6 +59,9 @@ Global keyboard shortcuts are guarded by `!ctx.wants_keyboard_input()` so text i
 | `--export-csv <FILE>` | Export step-by-step telemetry or grand trajectory CSV | None |
 | `--export-epoch-summary-json <FILE>` | Export 8-epoch planetary habitability & biodiversity turnover comparative JSON | None |
 | `--export-epoch-summary-csv <FILE>` | Export 8-epoch planetary habitability & biodiversity turnover comparative CSV | None |
+| `--sweep-seeds <N>` | Run `N`-seed ensemble sweep (`Baseline` vs `High Geothermal` vs `Extractive Stress`) across the 8-epoch trajectory | Off |
+| `--export-sensitivity-json <FILE>` | Export multi-seed planetary sensitivity sweep summary (`mean`, `std_dev`, `min`, `max`, `Gaia%`) JSON | None |
+| `--export-sensitivity-csv <FILE>` | Export multi-seed planetary sensitivity sweep summary CSV | None |
 | `--export-svg <FILE>` | Export 13-regime 3D/2D structural stage atlas SVG | None |
 | `--export-newick <FILE>` | Export Extended Newick (`eNewick #H` + `MRO/APICO/KLEPTO` NHX) | None |
 | `--export-phylo-svg <FILE>` | Export anastomosing SVG phylogram | None |

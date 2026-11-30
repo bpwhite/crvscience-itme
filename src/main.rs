@@ -70,6 +70,9 @@ OPTIONS:
     --export-csv <FILE>           Export step-by-step ITME v2.3.0 telemetry table to CSV
     --export-epoch-summary-json <FILE>  Export 8-epoch habitability & biodiversity turnover comparative JSON
     --export-epoch-summary-csv <FILE>   Export 8-epoch habitability & biodiversity turnover comparative CSV
+    --sweep-seeds <N>                   Run N-seed baseline/geothermal/extractive sensitivity sweep (implies --headless)
+    --export-sensitivity-json <FILE>    Export multi-seed planetary sensitivity sweep JSON
+    --export-sensitivity-csv <FILE>     Export multi-seed planetary sensitivity sweep CSV
     --export-svg <FILE>           Export 3D/2D projected structural stage atlas to SVG
     --export-newick <FILE>        Export Extended Newick (eNewick #H + MRO/APICO/KLEPTO NHX) networks
     --export-phylo-svg <FILE>     Export anastomosing SVG phylogram (Mito->Hydro, Hydro->MitoS & MRO->0)
@@ -190,6 +193,35 @@ fn main() {
                     process::exit(2);
                 };
                 opts.epoch_summary_csv_path = Some(val.clone());
+            }
+            "--sweep-seeds" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --sweep-seeds requires an integer count (1..=32).");
+                    process::exit(2);
+                };
+                let parsed = val.parse::<usize>().unwrap_or_else(|_| {
+                    eprintln!("Error: invalid --sweep-seeds integer '{val}'.");
+                    process::exit(2);
+                });
+                opts.sweep_seeds = Some(parsed.clamp(1, 32));
+                headless = true;
+            }
+            "--export-sensitivity-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-sensitivity-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.sensitivity_json_path = Some(val.clone());
+            }
+            "--export-sensitivity-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-sensitivity-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.sensitivity_csv_path = Some(val.clone());
             }
             "--export-svg" => {
                 i += 1;

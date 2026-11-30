@@ -22,12 +22,12 @@ use crate::geometry::{build_structure_scene, render_stage_atlas_svg, StructureSc
 use crate::model::{
     compute_critical_fidelity, compute_food_web_entropy, compute_heritable_mutual_info,
     compute_thermodynamic_hazard, AbiogenesisStage, AgricultureState, ChiralCodeReactor,
-    ChiralityCodeStage, CulturalState, EnvironmentControls, EpochHabitabilityTurnoverSummary,
-    EusocialState, ExosomaticState, GenomeSubstrateStage, GrandEpochStage,
-    GrandTrajectoryEpochSummary, HadeanGeochemicalBath, ItmeMetrics, MachineSynthesisState,
-    MroClass, MultiEpochComparativeDigest, MulticellularState, OrderPhase,
-    PlanetaryBiosphere, PlanetaryState, PriceDecomposition, RnrVirosphereReactor, Rng,
-    TelemetryWindow, TrophicGuild,
+    ChiralityCodeStage, CulturalState, EnsembleStatSummary, EnvironmentControls,
+    EpochHabitabilityTurnoverSummary, EusocialState, ExosomaticState, GenomeSubstrateStage,
+    GrandEpochStage, GrandTrajectoryEpochSummary, HadeanGeochemicalBath, ItmeMetrics, MroClass,
+    MachineSynthesisState, MultiEpochComparativeDigest, MulticellularState, OrderPhase,
+    PlanetaryBiosphere, PlanetarySensitivitySweepReport, PlanetaryState, PriceDecomposition,
+    RnrVirosphereReactor, Rng, SensitivityConditionSummary, TelemetryWindow, TrophicGuild,
 };
 use crate::organisms::{ModeledUnit, OrganismKind};
 use crate::phylogeny::{ExtantPhyloState, PhyloSummary, PhylogenyTracker, PhylogramLayout};
@@ -5126,6 +5126,218 @@ impl SimulationWorld {
                 e.delta_o2_vs_prev,
                 e.delta_mi_vs_prev,
                 Self::csv_escape(&e.landmark_summary),
+            );
+        }
+        out
+    }
+
+    fn summarize_ensemble_metric(values: &[f64]) -> EnsembleStatSummary {
+        if values.is_empty() {
+            return EnsembleStatSummary {
+                mean: 0.0,
+                std_dev: 0.0,
+                min: 0.0,
+                max: 0.0,
+            };
+        }
+        let n = values.len() as f64;
+        let mean = values.iter().sum::<f64>() / n;
+        let mut min_v = f64::INFINITY;
+        let mut max_v = f64::NEG_INFINITY;
+        let mut sq = 0.0_f64;
+        for &v in values {
+            min_v = min_v.min(v);
+            max_v = max_v.max(v);
+            let d = v - mean;
+            sq += d * d;
+        }
+        let std_dev = if values.len() > 1 {
+            (sq / ((values.len() - 1) as f64)).sqrt()
+        } else {
+            0.0
+        };
+        EnsembleStatSummary {
+            mean,
+            std_dev,
+            min: min_v,
+            max: max_v,
+        }
+    }
+
+    /// Execute a deterministic multi-seed sensitivity sweep across Baseline, High Geothermal Flux,
+    /// and Extractive Stress conditions through the unbroken 8-epoch 4.25 Ga trajectory.
+    pub fn run_planetary_sensitivity_sweep(
+        base_seed: u64,
+        seed_count: usize,
+        ticks_per_epoch: usize,
+    ) -> PlanetarySensitivitySweepReport {
+        let n_seeds = seed_count.clamp(1, 32);
+        let ticks = ticks_per_epoch.clamp(4, 24);
+        let scenarios: [(&str, &str, f64, f64, f64, f64); 3] = [
+            ("baseline", "Baseline Biospheric Trajectory", 0.90, 0.85, 0.65, 0.18),
+            ("high_geothermal", "High Geothermal Exergy Flux", 2.05, 1.05, 0.72, 0.15),
+            ("extractive_stress", "Extractive Burn / Low Stewardship", 0.90, 0.80, 0.08, 0.88),
+        ];
+
+        let mut conditions = Vec::with_capacity(scenarios.len());
+        for &(cid, label, bath_flux, bg_gain, steward, burn) in &scenarios {
+            let mut opop_vals = Vec::with_capacity(n_seeds);
+            let mut mi_vals = Vec::with_capacity(n_seeds);
+            let mut o2_vals = Vec::with_capacity(n_seeds);
+            let mut co2_vals = Vec::with_capacity(n_seeds);
+            let mut hab_vals = Vec::with_capacity(n_seeds);
+            let mut turn_vals = Vec::with_capacity(n_seeds);
+            let mut gaia_closed = 0usize;
+
+            for s_idx in 0..n_seeds {
+                let seed = base_seed.wrapping_add((s_idx as u64).wrapping_mul(101));
+                let mut world = Self::new(
+                    OrganismKind::ArtificialIntelligence,
+                    RegimeId::R35Symbiogenetic,
+                    SimulationMode::OrganicSandbox,
+                    ticks,
+                    seed,
+                );
+                let mut epochs = world.run_continuous_grand_trajectory(ticks);
+
+                // Apply condition forcing over an additional Epoch-8 planetary regulation window
+                world.controls.bath_exergy_flux = bath_flux;
+                world.controls.biogeochemical_feedback_gain = bg_gain;
+                world.controls.planetary_stewardship_coupling = steward;
+                world.controls.extractive_burn_intensity = burn;
+                for _ in 0..ticks {
+                    world.step();
+                }
+                if let Some(last_ep) = epochs.last_mut() {
+                    let m = world.latest_metrics();
+                    last_ep.tick_end = world.step_count;
+                    last_ep.population_size = m.population_size;
+                    last_ep.heritable_mutual_info_bits = m.heritable_mutual_info_bits;
+                    last_ep.informational_leverage_li = m.leverage_li;
+                    last_ep.order_velocity_vo = m.order_velocity_vo;
+                    last_ep.planetary_o2 = world.biosphere.atmospheric_o2;
+                    last_ep.planetary_co2_ppm = world.biosphere.atmospheric_co2_ppm;
+                    last_ep.planetary_exergy_budget = world.biosphere.planetary_exergy_budget;
+                }
+
+                let digest = Self::build_epoch_comparative_digest(&epochs, seed, ticks);
+                let last = epochs.last();
+                opop_vals.push(world.latest_metrics().ecosystem_order_pop);
+                mi_vals.push(last.map(|e| e.heritable_mutual_info_bits).unwrap_or(0.0));
+                o2_vals.push(last.map(|e| e.planetary_o2).unwrap_or(0.0));
+                co2_vals.push(last.map(|e| e.planetary_co2_ppm).unwrap_or(0.0));
+                hab_vals.push(digest.mean_habitability_index);
+                turn_vals.push(digest.mean_turnover_index);
+                if world.biosphere.state == PlanetaryState::HomeostaticAwakening
+                    || last.map(|e| e.planetary_o2 >= 0.65 && e.planetary_co2_ppm <= 450.0).unwrap_or(false)
+                {
+                    gaia_closed += 1;
+                }
+            }
+
+            conditions.push(SensitivityConditionSummary {
+                condition_id: cid.to_string(),
+                label: label.to_string(),
+                seed_count: n_seeds,
+                ticks_per_epoch: ticks,
+                opop_final: Self::summarize_ensemble_metric(&opop_vals),
+                heritable_mi_bits: Self::summarize_ensemble_metric(&mi_vals),
+                o2_pal: Self::summarize_ensemble_metric(&o2_vals),
+                co2_ppm: Self::summarize_ensemble_metric(&co2_vals),
+                habitability_index: Self::summarize_ensemble_metric(&hab_vals),
+                turnover_index: Self::summarize_ensemble_metric(&turn_vals),
+                gaia_closure_fraction: (gaia_closed as f64) / (n_seeds as f64),
+            });
+        }
+
+        PlanetarySensitivitySweepReport {
+            base_seed,
+            seed_count: n_seeds,
+            ticks_per_epoch: ticks,
+            conditions,
+        }
+    }
+
+    /// Export a [`PlanetarySensitivitySweepReport`] to RFC 8259 JSON.
+    pub fn export_sensitivity_sweep_json(report: &PlanetarySensitivitySweepReport) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::with_capacity(2048);
+        out.push_str("{\n");
+        let _ = writeln!(out, "  \"schema_version\": \"itme-sensitivity-sweep/v1\",");
+        let _ = writeln!(out, "  \"base_seed\": {},", report.base_seed);
+        let _ = writeln!(out, "  \"seed_count\": {},", report.seed_count);
+        let _ = writeln!(out, "  \"ticks_per_epoch\": {},", report.ticks_per_epoch);
+        out.push_str("  \"conditions\": [\n");
+        for (idx, c) in report.conditions.iter().enumerate() {
+            let comma = if idx + 1 < report.conditions.len() { "," } else { "" };
+            out.push_str("    {\n");
+            let _ = writeln!(out, "      \"condition_id\": \"{}\",", Self::json_escape_itme(&c.condition_id));
+            let _ = writeln!(out, "      \"label\": \"{}\",", Self::json_escape_itme(&c.label));
+            let _ = writeln!(out, "      \"seed_count\": {},", c.seed_count);
+            let _ = writeln!(out, "      \"gaia_closure_fraction\": {:.4},", c.gaia_closure_fraction);
+            let _ = writeln!(
+                out,
+                "      \"opop_final\": {{\"mean\": {:.3}, \"std_dev\": {:.3}, \"min\": {:.3}, \"max\": {:.3}}},",
+                c.opop_final.mean, c.opop_final.std_dev, c.opop_final.min, c.opop_final.max
+            );
+            let _ = writeln!(
+                out,
+                "      \"heritable_mi_bits\": {{\"mean\": {:.3}, \"std_dev\": {:.3}, \"min\": {:.3}, \"max\": {:.3}}},",
+                c.heritable_mi_bits.mean, c.heritable_mi_bits.std_dev, c.heritable_mi_bits.min, c.heritable_mi_bits.max
+            );
+            let _ = writeln!(
+                out,
+                "      \"o2_pal\": {{\"mean\": {:.4}, \"std_dev\": {:.4}, \"min\": {:.4}, \"max\": {:.4}}},",
+                c.o2_pal.mean, c.o2_pal.std_dev, c.o2_pal.min, c.o2_pal.max
+            );
+            let _ = writeln!(
+                out,
+                "      \"co2_ppm\": {{\"mean\": {:.2}, \"std_dev\": {:.2}, \"min\": {:.2}, \"max\": {:.2}}},",
+                c.co2_ppm.mean, c.co2_ppm.std_dev, c.co2_ppm.min, c.co2_ppm.max
+            );
+            let _ = writeln!(
+                out,
+                "      \"habitability_index\": {{\"mean\": {:.4}, \"std_dev\": {:.4}, \"min\": {:.4}, \"max\": {:.4}}},",
+                c.habitability_index.mean, c.habitability_index.std_dev, c.habitability_index.min, c.habitability_index.max
+            );
+            let _ = writeln!(
+                out,
+                "      \"turnover_index\": {{\"mean\": {:.4}, \"std_dev\": {:.4}, \"min\": {:.4}, \"max\": {:.4}}}",
+                c.turnover_index.mean, c.turnover_index.std_dev, c.turnover_index.min, c.turnover_index.max
+            );
+            let _ = writeln!(out, "    }}{comma}");
+        }
+        out.push_str("  ]\n}\n");
+        out
+    }
+
+    /// Export a [`PlanetarySensitivitySweepReport`] to RFC 4180 CSV.
+    pub fn export_sensitivity_sweep_csv(report: &PlanetarySensitivitySweepReport) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::from(
+            "condition_id,label,seed_count,ticks_per_epoch,gaia_closure_fraction,opop_mean,opop_sd,mi_bits_mean,mi_bits_sd,o2_pal_mean,o2_pal_sd,co2_ppm_mean,co2_ppm_sd,habitability_mean,habitability_sd,turnover_mean,turnover_sd\n",
+        );
+        for c in &report.conditions {
+            let _ = writeln!(
+                out,
+                "{},{},{},{},{:.4},{:.3},{:.3},{:.3},{:.3},{:.4},{:.4},{:.2},{:.2},{:.4},{:.4},{:.4},{:.4}",
+                Self::csv_escape(&c.condition_id),
+                Self::csv_escape(&c.label),
+                c.seed_count,
+                c.ticks_per_epoch,
+                c.gaia_closure_fraction,
+                c.opop_final.mean,
+                c.opop_final.std_dev,
+                c.heritable_mi_bits.mean,
+                c.heritable_mi_bits.std_dev,
+                c.o2_pal.mean,
+                c.o2_pal.std_dev,
+                c.co2_ppm.mean,
+                c.co2_ppm.std_dev,
+                c.habitability_index.mean,
+                c.habitability_index.std_dev,
+                c.turnover_index.mean,
+                c.turnover_index.std_dev,
             );
         }
         out

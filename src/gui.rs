@@ -908,6 +908,8 @@ impl DomainSession {
             ExportTelemetryCsv,
             ExportEpochDigestJson,
             ExportEpochDigestCsv,
+            ExportSensitivityJson,
+            ExportSensitivityCsv,
             ExportStageAtlasSvg,
             ExportNewick,
             ExportPhylogramSvg,
@@ -1000,6 +1002,8 @@ impl DomainSession {
             }
         }
         let extra_exports = [
+            ("Export: Multi-Seed Planetary Sensitivity Sweep JSON (.json)", "5-seed baseline/geothermal/extractive ensemble", "export sensitivity sweep multi seed ensemble json", ItmePaletteAction::ExportSensitivityJson),
+            ("Export: Multi-Seed Planetary Sensitivity Sweep CSV (.csv)", "5-seed baseline/geothermal/extractive ensemble", "export sensitivity sweep multi seed ensemble csv", ItmePaletteAction::ExportSensitivityCsv),
             ("Export: Stage Atlas SVG (.svg)", "File export", "export stage atlas svg", ItmePaletteAction::ExportStageAtlasSvg),
             ("Export: Extended Newick (.nhx)", "File export", "export newick nhx", ItmePaletteAction::ExportNewick),
             ("Export: Phylogram SVG (.svg)", "File export", "export phylogram svg", ItmePaletteAction::ExportPhylogramSvg),
@@ -1167,6 +1171,34 @@ impl DomainSession {
                         &csv,
                     );
                 }
+                ItmePaletteAction::ExportSensitivityJson => {
+                    let report = SimulationWorld::run_planetary_sensitivity_sweep(
+                        self.initial_seed,
+                        5,
+                        8,
+                    );
+                    let json = SimulationWorld::export_sensitivity_sweep_json(&report);
+                    self.save_text_with_dialog(
+                        "itme_sensitivity_sweep.json",
+                        "Sensitivity Sweep JSON",
+                        "json",
+                        &json,
+                    );
+                }
+                ItmePaletteAction::ExportSensitivityCsv => {
+                    let report = SimulationWorld::run_planetary_sensitivity_sweep(
+                        self.initial_seed,
+                        5,
+                        8,
+                    );
+                    let csv = SimulationWorld::export_sensitivity_sweep_csv(&report);
+                    self.save_text_with_dialog(
+                        "itme_sensitivity_sweep.csv",
+                        "Sensitivity Sweep CSV",
+                        "csv",
+                        &csv,
+                    );
+                }
                 ItmePaletteAction::ExportStageAtlasSvg => {
                     let atlas_svg = self.world.build_stage_atlas_svg();
                     let fname = format!("itme_{slug}_stage_atlas.svg");
@@ -1308,6 +1340,44 @@ impl DomainSession {
                         self.save_text_with_dialog(
                             "itme_epoch_habitability_turnover.csv",
                             "Epoch Comparative CSV",
+                            "csv",
+                            &csv,
+                        );
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Multi-Seed Sensitivity Sweep JSON (.json)")
+                        .on_hover_text("Run 5-seed ensemble sweep (Baseline vs Geothermal vs Extractive Stress) and export JSON.")
+                        .clicked()
+                    {
+                        let report = SimulationWorld::run_planetary_sensitivity_sweep(
+                            self.initial_seed,
+                            5,
+                            8,
+                        );
+                        let json = SimulationWorld::export_sensitivity_sweep_json(&report);
+                        self.save_text_with_dialog(
+                            "itme_sensitivity_sweep.json",
+                            "Sensitivity Sweep JSON",
+                            "json",
+                            &json,
+                        );
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Multi-Seed Sensitivity Sweep CSV (.csv)")
+                        .on_hover_text("Run 5-seed ensemble sweep (Baseline vs Geothermal vs Extractive Stress) and export CSV.")
+                        .clicked()
+                    {
+                        let report = SimulationWorld::run_planetary_sensitivity_sweep(
+                            self.initial_seed,
+                            5,
+                            8,
+                        );
+                        let csv = SimulationWorld::export_sensitivity_sweep_csv(&report);
+                        self.save_text_with_dialog(
+                            "itme_sensitivity_sweep.csv",
+                            "Sensitivity Sweep CSV",
                             "csv",
                             &csv,
                         );
