@@ -42,6 +42,8 @@ pub struct ConsoleOptions {
     pub svg_path: Option<String>,
     pub newick_path: Option<String>,
     pub phylo_svg_path: Option<String>,
+    pub phylo_audit_json_path: Option<String>,
+    pub phylo_audit_csv_path: Option<String>,
     pub grand_trajectory: bool,
 }
 
@@ -62,6 +64,8 @@ impl Default for ConsoleOptions {
             svg_path: None,
             newick_path: None,
             phylo_svg_path: None,
+            phylo_audit_json_path: None,
+            phylo_audit_csv_path: None,
             grand_trajectory: false,
         }
     }
@@ -136,6 +140,17 @@ pub fn run_grand_trajectory_headless(opts: &ConsoleOptions) -> io::Result<()> {
         write_file_creating_dirs(psp, &world.export_phylogram_svg())?;
         println!("[Export] Wrote ITME v23.0 (v2.3.0) SVG phylogram to: {psp}");
     }
+    if opts.phylo_audit_json_path.is_some() || opts.phylo_audit_csv_path.is_some() {
+        let audit = world.compute_phylo_network_audit();
+        if let Some(ref jp) = opts.phylo_audit_json_path {
+            write_file_creating_dirs(jp, &SimulationWorld::export_phylo_network_audit_json(&audit))?;
+            println!("[Export] Wrote ITME v23.0 reticulate phylogeny & transition audit JSON to: {jp}");
+        }
+        if let Some(ref cp) = opts.phylo_audit_csv_path {
+            write_file_creating_dirs(cp, &SimulationWorld::export_phylo_network_audit_csv(&audit))?;
+            println!("[Export] Wrote ITME v23.0 reticulate phylogeny & transition audit CSV to: {cp}");
+        }
+    }
     Ok(())
 }
 
@@ -161,6 +176,7 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
 
     let mut newick_buf = String::new();
     let mut last_phylo_svg = String::new();
+    let mut last_phylo_audit = None;
     let mut svg_panels = Vec::new();
     let cam = Camera3D::default();
 
@@ -329,6 +345,9 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
         if opts.phylo_svg_path.is_some() && last_phylo_svg.is_empty() {
             last_phylo_svg = world.export_phylogram_svg();
         }
+        if opts.phylo_audit_json_path.is_some() || opts.phylo_audit_csv_path.is_some() {
+            last_phylo_audit = Some(world.compute_phylo_network_audit());
+        }
     }
 
     if let Some(ref path) = opts.csv_path {
@@ -365,6 +384,21 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
             "[Export] Wrote anastomosing SVG phylogram (Mito->Hydro, Hydro->MitoS, MRO->0 & Holo->Apico) to: {}",
             path
         );
+    }
+
+    if let Some(ref audit) = last_phylo_audit {
+        if let Some(ref path) = opts.phylo_audit_json_path {
+            write_file_creating_dirs(path, &SimulationWorld::export_phylo_network_audit_json(audit))?;
+            println!(
+                "[Export] Wrote ITME v23.0 reticulate phylogeny & transition audit JSON to: {path}"
+            );
+        }
+        if let Some(ref path) = opts.phylo_audit_csv_path {
+            write_file_creating_dirs(path, &SimulationWorld::export_phylo_network_audit_csv(audit))?;
+            println!(
+                "[Export] Wrote ITME v23.0 reticulate phylogeny & transition audit CSV to: {path}"
+            );
+        }
     }
 
     if opts.epoch_summary_json_path.is_some() || opts.epoch_summary_csv_path.is_some() {

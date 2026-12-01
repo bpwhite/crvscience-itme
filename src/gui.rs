@@ -913,6 +913,8 @@ impl DomainSession {
             ExportStageAtlasSvg,
             ExportNewick,
             ExportPhylogramSvg,
+            ExportPhyloAuditJson,
+            ExportPhyloAuditCsv,
             ReturnMainMenu,
         }
 
@@ -1007,6 +1009,8 @@ impl DomainSession {
             ("Export: Stage Atlas SVG (.svg)", "File export", "export stage atlas svg", ItmePaletteAction::ExportStageAtlasSvg),
             ("Export: Extended Newick (.nhx)", "File export", "export newick nhx", ItmePaletteAction::ExportNewick),
             ("Export: Phylogram SVG (.svg)", "File export", "export phylogram svg", ItmePaletteAction::ExportPhylogramSvg),
+            ("Export: Phylo Network & Milestone Audit JSON (.json)", "Reticulate phylogeny & Price/MRO/EGT digest", "export phylo network audit mro egt price json", ItmePaletteAction::ExportPhyloAuditJson),
+            ("Export: Phylo Network & Milestone Audit CSV (.csv)", "Reticulate phylogeny & Price/MRO/EGT digest", "export phylo network audit mro egt price csv", ItmePaletteAction::ExportPhyloAuditCsv),
             ("Navigation: Return to Main Menu (Esc)", "Launcher", "main menu back home esc", ItmePaletteAction::ReturnMainMenu),
         ];
         for (lbl, sub, hay, act) in extra_exports {
@@ -1214,6 +1218,18 @@ impl DomainSession {
                     let fname = format!("itme_{slug}_step{step}_phylogram.svg");
                     self.save_text_with_dialog(&fname, "SVG Phylogram", "svg", &phylo_svg);
                 }
+                ItmePaletteAction::ExportPhyloAuditJson => {
+                    let audit = self.world.compute_phylo_network_audit();
+                    let json = SimulationWorld::export_phylo_network_audit_json(&audit);
+                    let fname = format!("itme_{slug}_step{step}_phylo_audit.json");
+                    self.save_text_with_dialog(&fname, "Phylo Network Audit JSON", "json", &json);
+                }
+                ItmePaletteAction::ExportPhyloAuditCsv => {
+                    let audit = self.world.compute_phylo_network_audit();
+                    let csv = SimulationWorld::export_phylo_network_audit_csv(&audit);
+                    let fname = format!("itme_{slug}_step{step}_phylo_audit.csv");
+                    self.save_text_with_dialog(&fname, "Phylo Network Audit CSV", "csv", &csv);
+                }
                 ItmePaletteAction::ReturnMainMenu => self.wants_main_menu = true,
             }
         }
@@ -1312,6 +1328,28 @@ impl DomainSession {
                         let phylo_svg = self.world.export_phylogram_svg();
                         let fname = format!("itme_{slug}_step{step}_phylogram.svg");
                         self.save_text_with_dialog(&fname, "SVG Phylogram", "svg", &phylo_svg);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Phylo Network Audit JSON (.json)")
+                        .on_hover_text("Export reticulation ratio, MRO/Apicoplast cascade, EGT fraction & Price-equation audit to JSON.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_phylo_network_audit();
+                        let json = SimulationWorld::export_phylo_network_audit_json(&audit);
+                        let fname = format!("itme_{slug}_step{step}_phylo_audit.json");
+                        self.save_text_with_dialog(&fname, "Phylo Network Audit JSON", "json", &json);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Phylo Network Audit CSV (.csv)")
+                        .on_hover_text("Export reticulation ratio, MRO/Apicoplast cascade, EGT fraction & Price-equation audit to CSV.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_phylo_network_audit();
+                        let csv = SimulationWorld::export_phylo_network_audit_csv(&audit);
+                        let fname = format!("itme_{slug}_step{step}_phylo_audit.csv");
+                        self.save_text_with_dialog(&fname, "Phylo Network Audit CSV", "csv", &csv);
                         ui.close_menu();
                     }
                     ui.separator();

@@ -253,4 +253,31 @@ mod tests {
         assert_eq!(csv.lines().count(), 4, "header + 3 condition rows");
         assert!(csv.contains("extractive_stress"));
     }
+
+    #[test]
+    fn unit_test_phylo_network_audit_digest_and_exports() {
+        let mut world = crate::engine::SimulationWorld::new(
+            crate::organisms::OrganismKind::ArtificialIntelligence,
+            RegimeId::R35Symbiogenetic,
+            crate::engine::SimulationMode::OrganicSandbox,
+            8,
+            20250813,
+        );
+        let _epochs = world.run_continuous_grand_trajectory(8);
+        let audit = world.compute_phylo_network_audit();
+        assert!(audit.total_nodes > 1);
+        assert!(audit.extant_lineages > 0);
+        assert!(audit.reticulation_ratio >= 0.0);
+        assert!(audit.heritable_mi_bits > 0.0);
+        assert!(audit.order_o.is_finite() && audit.ecosystem_order_pop.is_finite());
+
+        let json = crate::engine::SimulationWorld::export_phylo_network_audit_json(&audit);
+        assert!(json.contains("\"schema_version\": \"itme-phylo-network-audit/v1\""));
+        assert!(json.contains("\"organelle_reduction\":"));
+        assert!(json.contains("\"major_transitions\":"));
+
+        let csv = crate::engine::SimulationWorld::export_phylo_network_audit_csv(&audit);
+        assert_eq!(csv.lines().count(), 2, "header + 1 audit row");
+        assert!(csv.contains("reticulation_ratio"));
+    }
 }

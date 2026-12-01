@@ -1329,6 +1329,53 @@ pub struct MultiEpochComparativeDigest {
     pub epochs: Vec<EpochHabitabilityTurnoverSummary>,
 }
 
+/// Reticulate phylogenetic network, MRO/Apicoplast organelle reduction, EGT, and
+/// Price-equation informational-leverage audit digest.
+#[derive(Clone, Debug)]
+pub struct PhyloNetworkAuditDigest {
+    pub step: usize,
+    pub organism_label: String,
+    pub regime_code: String,
+    pub total_nodes: usize,
+    pub extant_lineages: usize,
+    pub extinct_lineages: usize,
+    pub extant_species: usize,
+    pub speciation_splits: usize,
+    pub reticulation_events_total: usize,
+    pub reticulation_ratio: f64,
+    pub primary_fusions: usize,
+    pub secondary_endosymbiosis: usize,
+    pub tertiary_endosymbiosis: usize,
+    pub klepto_fixations: usize,
+    pub horizontal_transfers: usize,
+    pub nucleomorph_losses: usize,
+    pub mean_donor_genome_share_gamma: f64,
+    pub mean_egt_nuclear_fraction: f64,
+    pub egt_lockin_count: usize,
+    pub mro_aerobic_extant: usize,
+    pub mro_hydrogenosome_extant: usize,
+    pub mro_mitosome_extant: usize,
+    pub mro_complete_loss_events: usize,
+    pub apicoplast_extant: usize,
+    pub apicoplast_complete_loss_events: usize,
+    pub multicell_clonal_events: usize,
+    pub eusocial_events: usize,
+    pub agriculture_events: usize,
+    pub cultural_ratchet_events: usize,
+    pub written_archive_events: usize,
+    pub formal_verifier_events: usize,
+    pub goe_events: usize,
+    pub homeostatic_awakening_events: usize,
+    pub order_o: f64,
+    pub ecosystem_order_pop: f64,
+    pub adami_rho: f64,
+    pub heritable_mi_bits: f64,
+    pub price_selection_cov: f64,
+    pub price_transmission_bias: f64,
+    pub o2_pal: f64,
+    pub co2_ppm: f64,
+}
+
 /// Descriptive ensemble statistics (`mean`, `std_dev`, `min`, `max`) across deterministic PRNG seeds.
 #[derive(Clone, Debug)]
 pub struct EnsembleStatSummary {

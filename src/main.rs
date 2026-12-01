@@ -76,6 +76,8 @@ OPTIONS:
     --export-svg <FILE>           Export 3D/2D projected structural stage atlas to SVG
     --export-newick <FILE>        Export Extended Newick (eNewick #H + MRO/APICO/KLEPTO NHX) networks
     --export-phylo-svg <FILE>     Export anastomosing SVG phylogram (Mito->Hydro, Hydro->MitoS & MRO->0)
+    --export-phylo-audit-json <FILE>    Export reticulate phylogeny, MRO/EGT & Price-equation audit JSON
+    --export-phylo-audit-csv <FILE>     Export reticulate phylogeny, MRO/EGT & Price-equation audit CSV
     -V, --version                 Print version information and exit
     -h, --help                    Print this help message"
     );
@@ -246,6 +248,22 @@ fn main() {
                     process::exit(2);
                 };
                 opts.phylo_svg_path = Some(val.clone());
+            }
+            "--export-phylo-audit-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-phylo-audit-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.phylo_audit_json_path = Some(val.clone());
+            }
+            "--export-phylo-audit-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-phylo-audit-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.phylo_audit_csv_path = Some(val.clone());
             }
             "--screenshot" => {
                 i += 1;

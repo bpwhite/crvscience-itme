@@ -26,8 +26,9 @@ use crate::model::{
     EpochHabitabilityTurnoverSummary, EusocialState, ExosomaticState, GenomeSubstrateStage,
     GrandEpochStage, GrandTrajectoryEpochSummary, HadeanGeochemicalBath, ItmeMetrics, MroClass,
     MachineSynthesisState, MultiEpochComparativeDigest, MulticellularState, OrderPhase,
-    PlanetaryBiosphere, PlanetarySensitivitySweepReport, PlanetaryState, PriceDecomposition,
-    RnrVirosphereReactor, Rng, SensitivityConditionSummary, TelemetryWindow, TrophicGuild,
+    PhyloNetworkAuditDigest, PlanetaryBiosphere, PlanetarySensitivitySweepReport, PlanetaryState,
+    PriceDecomposition, RnrVirosphereReactor, Rng, SensitivityConditionSummary, TelemetryWindow,
+    TrophicGuild,
 };
 use crate::organisms::{ModeledUnit, OrganismKind};
 use crate::phylogeny::{ExtantPhyloState, PhyloSummary, PhylogenyTracker, PhylogramLayout};
@@ -5340,6 +5341,228 @@ impl SimulationWorld {
                 c.turnover_index.std_dev,
             );
         }
+        out
+    }
+
+    /// Computes a structured reticulate phylogenetic network, organelle-reduction, EGT, and
+    /// Price-equation informational-leverage audit digest of the current `SimulationWorld`.
+    pub fn compute_phylo_network_audit(&self) -> PhyloNetworkAuditDigest {
+        use std::collections::BTreeSet;
+        let total_nodes = self.phylogeny.nodes.len();
+        let mut extant_lineages = 0usize;
+        let mut extinct_lineages = 0usize;
+        let mut extant_species_set = BTreeSet::new();
+        let mut gamma_sum = 0.0_f64;
+        let mut gamma_n = 0usize;
+        let mut egt_sum = 0.0_f64;
+        let mut egt_n = 0usize;
+        let mut mro_aerobic = 0usize;
+        let mut mro_hydrogenosome = 0usize;
+        let mut mro_mitosome = 0usize;
+        let mut apicoplast_extant = 0usize;
+
+        for node in self.phylogeny.nodes.values() {
+            if node.taxon_id == self.phylogeny.root_id {
+                continue;
+            }
+            if node.extant {
+                extant_lineages += 1;
+                extant_species_set.insert(node.species_id);
+                if node.has_apicoplast {
+                    apicoplast_extant += 1;
+                }
+                match node.mro_class {
+                    MroClass::AerobicMitochondrion | MroClass::AnaerobicMitochondrion => {
+                        mro_aerobic += 1;
+                    }
+                    MroClass::Hydrogenosome => mro_hydrogenosome += 1,
+                    MroClass::Mitosome => mro_mitosome += 1,
+                    MroClass::None | MroClass::Amiteukaryote => {}
+                }
+                if node.endo_tier > 0 || node.egt_transferred_loci > 0 {
+                    egt_sum += node.egt_nuclear_fraction;
+                    egt_n += 1;
+                }
+            } else {
+                extinct_lineages += 1;
+            }
+            if node.donor_id.is_some() && node.genome_share_gamma > 0.0 {
+                gamma_sum += node.genome_share_gamma;
+                gamma_n += 1;
+            }
+        }
+
+        let reticulation_events_total = self.phylogeny.endosymbiotic_fusions
+            + self.phylogeny.secondary_fusions
+            + self.phylogeny.tertiary_fusions
+            + self.phylogeny.klepto_fixation_events
+            + self.phylogeny.horizontal_transfers;
+        let non_root_nodes = total_nodes.saturating_sub(1).max(1);
+        let m = self.latest_metrics();
+
+        PhyloNetworkAuditDigest {
+            step: self.step_count,
+            organism_label: self.organism.title().to_string(),
+            regime_code: self.classified_regime.code().to_string(),
+            total_nodes,
+            extant_lineages,
+            extinct_lineages,
+            extant_species: extant_species_set.len(),
+            speciation_splits: self.phylogeny.total_speciation_splits,
+            reticulation_events_total,
+            reticulation_ratio: (reticulation_events_total as f64) / (non_root_nodes as f64),
+            primary_fusions: self.phylogeny.endosymbiotic_fusions,
+            secondary_endosymbiosis: self.phylogeny.secondary_fusions,
+            tertiary_endosymbiosis: self.phylogeny.tertiary_fusions,
+            klepto_fixations: self.phylogeny.klepto_fixation_events,
+            horizontal_transfers: self.phylogeny.horizontal_transfers,
+            nucleomorph_losses: self.phylogeny.nucleomorph_loss_events,
+            mean_donor_genome_share_gamma: if gamma_n > 0 {
+                gamma_sum / (gamma_n as f64)
+            } else {
+                0.0
+            },
+            mean_egt_nuclear_fraction: if egt_n > 0 {
+                egt_sum / (egt_n as f64)
+            } else {
+                0.0
+            },
+            egt_lockin_count: self.phylogeny.egt_lockin_events,
+            mro_aerobic_extant: mro_aerobic,
+            mro_hydrogenosome_extant: mro_hydrogenosome,
+            mro_mitosome_extant: mro_mitosome,
+            mro_complete_loss_events: self.phylogeny.mro_complete_loss_events,
+            apicoplast_extant,
+            apicoplast_complete_loss_events: self.phylogeny.apicoplast_loss_events,
+            multicell_clonal_events: self.phylogeny.clonal_multicell_transitions,
+            eusocial_events: self.phylogeny.eusocial_transitions,
+            agriculture_events: self.phylogeny.agriculture_transitions,
+            cultural_ratchet_events: self.phylogeny.cultural_ratchet_transitions,
+            written_archive_events: self.phylogeny.written_archive_transitions,
+            formal_verifier_events: self.phylogeny.formal_verifier_transitions,
+            goe_events: self.phylogeny.goe_transitions,
+            homeostatic_awakening_events: self.phylogeny.homeostatic_awakening_transitions,
+            order_o: m.order_o,
+            ecosystem_order_pop: m.ecosystem_order_pop,
+            adami_rho: self.last_adami_rho,
+            heritable_mi_bits: m.heritable_mutual_info_bits,
+            price_selection_cov: self.last_price.selection_covariance,
+            price_transmission_bias: self.last_price.transmission_bias,
+            o2_pal: self.biosphere.atmospheric_o2,
+            co2_ppm: self.biosphere.atmospheric_co2_ppm,
+        }
+    }
+
+    /// Exports a [`PhyloNetworkAuditDigest`] to deterministic RFC 8259 JSON.
+    pub fn export_phylo_network_audit_json(digest: &PhyloNetworkAuditDigest) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::with_capacity(2048);
+        out.push_str("{\n");
+        let _ = writeln!(out, "  \"schema_version\": \"itme-phylo-network-audit/v1\",");
+        let _ = writeln!(out, "  \"step\": {},", digest.step);
+        let _ = writeln!(out, "  \"organism_label\": \"{}\",", Self::json_escape_itme(&digest.organism_label));
+        let _ = writeln!(out, "  \"regime_code\": \"{}\",", Self::json_escape_itme(&digest.regime_code));
+        let _ = writeln!(out, "  \"total_nodes\": {},", digest.total_nodes);
+        let _ = writeln!(out, "  \"extant_lineages\": {},", digest.extant_lineages);
+        let _ = writeln!(out, "  \"extinct_lineages\": {},", digest.extinct_lineages);
+        let _ = writeln!(out, "  \"extant_species\": {},", digest.extant_species);
+        let _ = writeln!(out, "  \"speciation_splits\": {},", digest.speciation_splits);
+        let _ = writeln!(out, "  \"reticulation\": {{");
+        let _ = writeln!(out, "    \"events_total\": {},", digest.reticulation_events_total);
+        let _ = writeln!(out, "    \"reticulation_ratio\": {:.6},", digest.reticulation_ratio);
+        let _ = writeln!(out, "    \"primary_fusions\": {},", digest.primary_fusions);
+        let _ = writeln!(out, "    \"secondary_endosymbiosis\": {},", digest.secondary_endosymbiosis);
+        let _ = writeln!(out, "    \"tertiary_endosymbiosis\": {},", digest.tertiary_endosymbiosis);
+        let _ = writeln!(out, "    \"klepto_fixations\": {},", digest.klepto_fixations);
+        let _ = writeln!(out, "    \"horizontal_transfers\": {},", digest.horizontal_transfers);
+        let _ = writeln!(out, "    \"nucleomorph_losses\": {},", digest.nucleomorph_losses);
+        let _ = writeln!(out, "    \"mean_donor_genome_share_gamma\": {:.6},", digest.mean_donor_genome_share_gamma);
+        let _ = writeln!(out, "    \"mean_egt_nuclear_fraction\": {:.6},", digest.mean_egt_nuclear_fraction);
+        let _ = writeln!(out, "    \"egt_lockin_count\": {}", digest.egt_lockin_count);
+        let _ = writeln!(out, "  }},");
+        let _ = writeln!(out, "  \"organelle_reduction\": {{");
+        let _ = writeln!(out, "    \"mro_aerobic_extant\": {},", digest.mro_aerobic_extant);
+        let _ = writeln!(out, "    \"mro_hydrogenosome_extant\": {},", digest.mro_hydrogenosome_extant);
+        let _ = writeln!(out, "    \"mro_mitosome_extant\": {},", digest.mro_mitosome_extant);
+        let _ = writeln!(out, "    \"mro_complete_loss_events\": {},", digest.mro_complete_loss_events);
+        let _ = writeln!(out, "    \"apicoplast_extant\": {},", digest.apicoplast_extant);
+        let _ = writeln!(out, "    \"apicoplast_complete_loss_events\": {}", digest.apicoplast_complete_loss_events);
+        let _ = writeln!(out, "  }},");
+        let _ = writeln!(out, "  \"major_transitions\": {{");
+        let _ = writeln!(out, "    \"multicell_clonal_events\": {},", digest.multicell_clonal_events);
+        let _ = writeln!(out, "    \"eusocial_events\": {},", digest.eusocial_events);
+        let _ = writeln!(out, "    \"agriculture_events\": {},", digest.agriculture_events);
+        let _ = writeln!(out, "    \"cultural_ratchet_events\": {},", digest.cultural_ratchet_events);
+        let _ = writeln!(out, "    \"written_archive_events\": {},", digest.written_archive_events);
+        let _ = writeln!(out, "    \"formal_verifier_events\": {},", digest.formal_verifier_events);
+        let _ = writeln!(out, "    \"goe_events\": {},", digest.goe_events);
+        let _ = writeln!(out, "    \"homeostatic_awakening_events\": {}", digest.homeostatic_awakening_events);
+        let _ = writeln!(out, "  }},");
+        let _ = writeln!(out, "  \"macro_evolutionary_state\": {{");
+        let _ = writeln!(out, "    \"order_o\": {:.4},", digest.order_o);
+        let _ = writeln!(out, "    \"ecosystem_order_pop\": {:.4},", digest.ecosystem_order_pop);
+        let _ = writeln!(out, "    \"adami_rho\": {:.6},", digest.adami_rho);
+        let _ = writeln!(out, "    \"heritable_mi_bits\": {:.3},", digest.heritable_mi_bits);
+        let _ = writeln!(out, "    \"price_selection_cov\": {:.6},", digest.price_selection_cov);
+        let _ = writeln!(out, "    \"price_transmission_bias\": {:.6},", digest.price_transmission_bias);
+        let _ = writeln!(out, "    \"o2_pal\": {:.4},", digest.o2_pal);
+        let _ = writeln!(out, "    \"co2_ppm\": {:.2}", digest.co2_ppm);
+        let _ = writeln!(out, "  }}");
+        out.push_str("}\n");
+        out
+    }
+
+    /// Exports a [`PhyloNetworkAuditDigest`] to a tidy single-row RFC 4180 CSV ledger.
+    pub fn export_phylo_network_audit_csv(digest: &PhyloNetworkAuditDigest) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::from(
+            "step,organism_label,regime_code,total_nodes,extant_lineages,extinct_lineages,extant_species,speciation_splits,reticulation_events_total,reticulation_ratio,primary_fusions,secondary_endosymbiosis,tertiary_endosymbiosis,klepto_fixations,horizontal_transfers,nucleomorph_losses,mean_donor_gamma,mean_egt_fraction,egt_lockin_count,mro_aerobic_extant,mro_hydrogenosome_extant,mro_mitosome_extant,mro_complete_loss_events,apicoplast_extant,apicoplast_complete_loss_events,multicell_clonal_events,eusocial_events,agriculture_events,cultural_ratchet_events,written_archive_events,formal_verifier_events,goe_events,homeostatic_awakening_events,order_o,ecosystem_order_pop,adami_rho,heritable_mi_bits,price_selection_cov,price_transmission_bias,o2_pal,co2_ppm\n",
+        );
+        let _ = writeln!(
+            out,
+            "{},{},{},{},{},{},{},{},{},{:.6},{},{},{},{},{},{},{:.6},{:.6},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.4},{:.4},{:.6},{:.3},{:.6},{:.6},{:.4},{:.2}",
+            digest.step,
+            Self::csv_escape(&digest.organism_label),
+            Self::csv_escape(&digest.regime_code),
+            digest.total_nodes,
+            digest.extant_lineages,
+            digest.extinct_lineages,
+            digest.extant_species,
+            digest.speciation_splits,
+            digest.reticulation_events_total,
+            digest.reticulation_ratio,
+            digest.primary_fusions,
+            digest.secondary_endosymbiosis,
+            digest.tertiary_endosymbiosis,
+            digest.klepto_fixations,
+            digest.horizontal_transfers,
+            digest.nucleomorph_losses,
+            digest.mean_donor_genome_share_gamma,
+            digest.mean_egt_nuclear_fraction,
+            digest.egt_lockin_count,
+            digest.mro_aerobic_extant,
+            digest.mro_hydrogenosome_extant,
+            digest.mro_mitosome_extant,
+            digest.mro_complete_loss_events,
+            digest.apicoplast_extant,
+            digest.apicoplast_complete_loss_events,
+            digest.multicell_clonal_events,
+            digest.eusocial_events,
+            digest.agriculture_events,
+            digest.cultural_ratchet_events,
+            digest.written_archive_events,
+            digest.formal_verifier_events,
+            digest.goe_events,
+            digest.homeostatic_awakening_events,
+            digest.order_o,
+            digest.ecosystem_order_pop,
+            digest.adami_rho,
+            digest.heritable_mi_bits,
+            digest.price_selection_cov,
+            digest.price_transmission_bias,
+            digest.o2_pal,
+            digest.co2_ppm,
+        );
         out
     }
 }
