@@ -34,8 +34,9 @@ use crate::organisms::{ModeledUnit, OrganismKind};
 use crate::phylogeny::{ExtantPhyloState, PhyloSummary, PhylogenyTracker, PhylogramLayout};
 use crate::regimes::{classify_emergent_state, RegimeId};
 use crate::spatial::{
-    analyze_spatial_speciation, normalized_sequence_divergence, BiomeZone, SpatialGrid,
-    DEFAULT_GRID_DIM,
+    analyze_spatial_speciation, compute_spatial_ecology_audit, format_spatial_ecology_audit_csv,
+    format_spatial_ecology_audit_json, normalized_sequence_divergence, BiomeZone,
+    SpatialEcologyAudit, SpatialGrid, DEFAULT_GRID_DIM,
 };
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -5564,5 +5565,26 @@ impl SimulationWorld {
             digest.co2_ppm,
         );
         out
+    }
+
+    /// Computes a spatial lattice biodiversity (Whittaker alpha/beta/gamma), toroidal Rook
+    /// Moran's `I` autocorrelation, hotspot, and biome-divergence audit for the current world state.
+    pub fn compute_spatial_ecology_audit(&self) -> SpatialEcologyAudit {
+        let coords: Vec<(usize, usize, usize, TrophicGuild)> = self
+            .population
+            .iter()
+            .map(|u| (u.grid_x, u.grid_y, u.species_id, u.guild))
+            .collect();
+        compute_spatial_ecology_audit(&self.grid, &coords)
+    }
+
+    /// Exports a [`SpatialEcologyAudit`] to deterministic RFC 8259 JSON.
+    pub fn export_spatial_ecology_audit_json(audit: &SpatialEcologyAudit) -> String {
+        format_spatial_ecology_audit_json(audit)
+    }
+
+    /// Exports a [`SpatialEcologyAudit`] to a tidy single-row RFC 4180 CSV ledger.
+    pub fn export_spatial_ecology_audit_csv(audit: &SpatialEcologyAudit) -> String {
+        format_spatial_ecology_audit_csv(audit)
     }
 }

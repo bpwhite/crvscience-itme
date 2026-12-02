@@ -44,6 +44,8 @@ pub struct ConsoleOptions {
     pub phylo_svg_path: Option<String>,
     pub phylo_audit_json_path: Option<String>,
     pub phylo_audit_csv_path: Option<String>,
+    pub spatial_audit_json_path: Option<String>,
+    pub spatial_audit_csv_path: Option<String>,
     pub grand_trajectory: bool,
 }
 
@@ -66,6 +68,8 @@ impl Default for ConsoleOptions {
             phylo_svg_path: None,
             phylo_audit_json_path: None,
             phylo_audit_csv_path: None,
+            spatial_audit_json_path: None,
+            spatial_audit_csv_path: None,
             grand_trajectory: false,
         }
     }
@@ -151,6 +155,23 @@ pub fn run_grand_trajectory_headless(opts: &ConsoleOptions) -> io::Result<()> {
             println!("[Export] Wrote ITME v23.0 reticulate phylogeny & transition audit CSV to: {cp}");
         }
     }
+    if opts.spatial_audit_json_path.is_some() || opts.spatial_audit_csv_path.is_some() {
+        let spatial_audit = world.compute_spatial_ecology_audit();
+        if let Some(ref jp) = opts.spatial_audit_json_path {
+            write_file_creating_dirs(
+                jp,
+                &SimulationWorld::export_spatial_ecology_audit_json(&spatial_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 spatial biodiversity & Moran's I audit JSON to: {jp}");
+        }
+        if let Some(ref cp) = opts.spatial_audit_csv_path {
+            write_file_creating_dirs(
+                cp,
+                &SimulationWorld::export_spatial_ecology_audit_csv(&spatial_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 spatial biodiversity & Moran's I audit CSV to: {cp}");
+        }
+    }
     Ok(())
 }
 
@@ -177,6 +198,7 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
     let mut newick_buf = String::new();
     let mut last_phylo_svg = String::new();
     let mut last_phylo_audit = None;
+    let mut last_spatial_audit = None;
     let mut svg_panels = Vec::new();
     let cam = Camera3D::default();
 
@@ -348,6 +370,9 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
         if opts.phylo_audit_json_path.is_some() || opts.phylo_audit_csv_path.is_some() {
             last_phylo_audit = Some(world.compute_phylo_network_audit());
         }
+        if opts.spatial_audit_json_path.is_some() || opts.spatial_audit_csv_path.is_some() {
+            last_spatial_audit = Some(world.compute_spatial_ecology_audit());
+        }
     }
 
     if let Some(ref path) = opts.csv_path {
@@ -397,6 +422,27 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
             write_file_creating_dirs(path, &SimulationWorld::export_phylo_network_audit_csv(audit))?;
             println!(
                 "[Export] Wrote ITME v23.0 reticulate phylogeny & transition audit CSV to: {path}"
+            );
+        }
+    }
+
+    if let Some(ref audit) = last_spatial_audit {
+        if let Some(ref path) = opts.spatial_audit_json_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_spatial_ecology_audit_json(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 spatial biodiversity & Moran's I audit JSON to: {path}"
+            );
+        }
+        if let Some(ref path) = opts.spatial_audit_csv_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_spatial_ecology_audit_csv(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 spatial biodiversity & Moran's I audit CSV to: {path}"
             );
         }
     }

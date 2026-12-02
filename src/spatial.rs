@@ -589,3 +589,362 @@ pub fn render_ascii_spatial_grid(
     let _ = writeln!(out, "   +{}+", border);
     out
 }
+
+/// Spatial lattice biodiversity, Whittaker beta turnover, toroidal Rook Moran's `I`
+/// autocorrelation, and biome divergence audit for a `SpatialGrid` snapshot.
+#[derive(Clone, Debug)]
+pub struct SpatialEcologyAudit {
+    pub width: usize,
+    pub height: usize,
+    pub total_patches: usize,
+    pub occupied_patches: usize,
+    pub occupancy_fraction: f64,
+    pub total_individuals: usize,
+    /// Landscape species richness (`gamma` diversity).
+    pub gamma_richness: usize,
+    /// Mean local species richness across occupied patches (`alpha_bar` diversity).
+    pub mean_alpha_richness: f64,
+    /// Multiplicative Whittaker beta turnover (`gamma / alpha_bar`, `>= 1.0`).
+    pub whittaker_beta_turnover: f64,
+    /// Normalized Shannon entropy (`[0.0, 1.0]`) of spatial patch occupancy counts.
+    pub spatial_occupancy_evenness: f64,
+    /// Toroidal 4-neighbor Rook Moran's `I` autocorrelation for primary exergy `E(x, y)`.
+    pub morans_i_exergy: f64,
+    /// Toroidal 4-neighbor Rook Moran's `I` autocorrelation for secondary byproduct `B(x, y)`.
+    pub morans_i_byproduct: f64,
+    /// Toroidal 4-neighbor Rook Moran's `I` autocorrelation for niche capital `N(x, y)`.
+    pub morans_i_niche: f64,
+    /// Toroidal 4-neighbor Rook Moran's `I` autocorrelation for population density `rho(x, y)`.
+    pub morans_i_density: f64,
+    /// Fraction of extant individuals residing in the top 10% highest-exergy patches.
+    pub top10_exergy_hotspot_share: f64,
+    pub alpha_biome_individuals: usize,
+    pub beta_biome_individuals: usize,
+    pub alpha_biome_mean_exergy: f64,
+    pub beta_biome_mean_exergy: f64,
+    pub alpha_biome_mean_niche: f64,
+    pub beta_biome_mean_niche: f64,
+    pub producers_count: usize,
+    pub syntrophs_count: usize,
+    pub predators_count: usize,
+    pub holobionts_count: usize,
+}
+
+/// Computes exact 4-neighbor toroidal Rook Moran's `I` spatial autocorrelation (`[-1.0, +1.0]`)
+/// on a `width x height` scalar field. Returns `0.0` for constant or empty fields.
+pub fn toroidal_rook_morans_i(field: &[f64], width: usize, height: usize) -> f64 {
+    let n = width * height;
+    if n < 4 || field.len() < n {
+        return 0.0;
+    }
+    let nf = n as f64;
+    let mean = field.iter().take(n).sum::<f64>() / nf;
+    let mut denom = 0.0;
+    for &v in field.iter().take(n) {
+        let d = v - mean;
+        denom += d * d;
+    }
+    if denom <= 1.0e-12 {
+        return 0.0;
+    }
+    let mut num = 0.0;
+    for y in 0..height {
+        let ym = (y + height - 1) % height;
+        let yp = (y + 1) % height;
+        for x in 0..width {
+            let xm = (x + width - 1) % width;
+            let xp = (x + 1) % width;
+            let di = field[y * width + x] - mean;
+            let nbr_sum = (field[y * width + xm] - mean)
+                + (field[y * width + xp] - mean)
+                + (field[ym * width + x] - mean)
+                + (field[yp * width + x] - mean);
+            num += di * nbr_sum;
+        }
+    }
+    // Total Rook weight W = 4 * N
+    let w_total = 4.0 * nf;
+    ((nf / w_total) * (num / denom)).clamp(-1.0, 1.0)
+}
+
+/// Computes a full spatial biodiversity, Moran's `I`, hotspot, and biome-divergence audit.
+pub fn compute_spatial_ecology_audit(
+    grid: &SpatialGrid,
+    unit_coords_species_guild: &[(usize, usize, usize, TrophicGuild)],
+) -> SpatialEcologyAudit {
+    let n = grid.width * grid.height;
+    let mut patch_counts = vec![0usize; n];
+    let mut patch_species: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut all_species: Vec<usize> = Vec::new();
+
+    let mut alpha_ind = 0usize;
+    let mut beta_ind = 0usize;
+    let mut producers = 0usize;
+    let mut syntrophs = 0usize;
+    let mut predators = 0usize;
+    let mut holobionts = 0usize;
+
+    for &(x, y, sp, guild) in unit_coords_species_guild {
+        if x < grid.width && y < grid.height {
+            let idx = y * grid.width + x;
+            patch_counts[idx] += 1;
+            if !patch_species[idx].contains(&sp) {
+                patch_species[idx].push(sp);
+            }
+            if !all_species.contains(&sp) {
+                all_species.push(sp);
+            }
+            match grid.biomes[idx] {
+                BiomeZone::Alpha => alpha_ind += 1,
+                BiomeZone::Beta => beta_ind += 1,
+            }
+            match guild {
+                TrophicGuild::Producer => producers += 1,
+                TrophicGuild::Syntroph => syntrophs += 1,
+                TrophicGuild::PredatorParasite => predators += 1,
+                TrophicGuild::Holobiont => holobionts += 1,
+            }
+        }
+    }
+
+    let total_individuals = unit_coords_species_guild.len();
+    let occupied_patches = patch_counts.iter().filter(|&&c| c > 0).count();
+    let occupancy_fraction = if n > 0 {
+        (occupied_patches as f64) / (n as f64)
+    } else {
+        0.0
+    };
+    let gamma_richness = all_species.len();
+    let mean_alpha_richness = if occupied_patches > 0 {
+        patch_species
+            .iter()
+            .filter(|v| !v.is_empty())
+            .map(|v| v.len() as f64)
+            .sum::<f64>()
+            / (occupied_patches as f64)
+    } else {
+        0.0
+    };
+    let whittaker_beta_turnover = if mean_alpha_richness > 1.0e-9 {
+        ((gamma_richness as f64) / mean_alpha_richness).max(1.0)
+    } else if gamma_richness > 0 {
+        1.0
+    } else {
+        0.0
+    };
+
+    // Spatial occupancy evenness H / ln(occupied_patches)
+    let spatial_occupancy_evenness = if occupied_patches > 1 && total_individuals > 0 {
+        let tot = total_individuals as f64;
+        let mut h = 0.0;
+        for &c in &patch_counts {
+            if c > 0 {
+                let p = (c as f64) / tot;
+                h -= p * p.ln();
+            }
+        }
+        (h / (occupied_patches as f64).ln()).clamp(0.0, 1.0)
+    } else if occupied_patches == 1 {
+        1.0
+    } else {
+        0.0
+    };
+
+    let density_field: Vec<f64> = patch_counts.iter().map(|&c| c as f64).collect();
+    let morans_i_exergy = toroidal_rook_morans_i(&grid.exergy, grid.width, grid.height);
+    let morans_i_byproduct = toroidal_rook_morans_i(&grid.byproduct, grid.width, grid.height);
+    let morans_i_niche = toroidal_rook_morans_i(&grid.niche, grid.width, grid.height);
+    let morans_i_density = toroidal_rook_morans_i(&density_field, grid.width, grid.height);
+
+    // Top 10% exergy hotspot share of total individuals
+    let mut idx_by_exergy: Vec<usize> = (0..n).collect();
+    idx_by_exergy.sort_by(|&a, &b| {
+        grid.exergy[b]
+            .partial_cmp(&grid.exergy[a])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let top_k = ((n as f64) * 0.10).ceil() as usize;
+    let hotspot_ind: usize = idx_by_exergy
+        .iter()
+        .take(top_k.max(1).min(n))
+        .map(|&idx| patch_counts[idx])
+        .sum();
+    let top10_exergy_hotspot_share = if total_individuals > 0 {
+        (hotspot_ind as f64) / (total_individuals as f64)
+    } else {
+        0.0
+    };
+
+    let mut a_cells = 0usize;
+    let mut b_cells = 0usize;
+    let mut a_ex = 0.0;
+    let mut b_ex = 0.0;
+    let mut a_ni = 0.0;
+    let mut b_ni = 0.0;
+    for i in 0..n {
+        match grid.biomes[i] {
+            BiomeZone::Alpha => {
+                a_cells += 1;
+                a_ex += grid.exergy[i];
+                a_ni += grid.niche[i];
+            }
+            BiomeZone::Beta => {
+                b_cells += 1;
+                b_ex += grid.exergy[i];
+                b_ni += grid.niche[i];
+            }
+        }
+    }
+
+    SpatialEcologyAudit {
+        width: grid.width,
+        height: grid.height,
+        total_patches: n,
+        occupied_patches,
+        occupancy_fraction,
+        total_individuals,
+        gamma_richness,
+        mean_alpha_richness,
+        whittaker_beta_turnover,
+        spatial_occupancy_evenness,
+        morans_i_exergy,
+        morans_i_byproduct,
+        morans_i_niche,
+        morans_i_density,
+        top10_exergy_hotspot_share,
+        alpha_biome_individuals: alpha_ind,
+        beta_biome_individuals: beta_ind,
+        alpha_biome_mean_exergy: if a_cells > 0 { a_ex / (a_cells as f64) } else { 0.0 },
+        beta_biome_mean_exergy: if b_cells > 0 { b_ex / (b_cells as f64) } else { 0.0 },
+        alpha_biome_mean_niche: if a_cells > 0 { a_ni / (a_cells as f64) } else { 0.0 },
+        beta_biome_mean_niche: if b_cells > 0 { b_ni / (b_cells as f64) } else { 0.0 },
+        producers_count: producers,
+        syntrophs_count: syntrophs,
+        predators_count: predators,
+        holobionts_count: holobionts,
+    }
+}
+
+/// Formats a [`SpatialEcologyAudit`] as deterministic RFC 8259 JSON.
+pub fn format_spatial_ecology_audit_json(audit: &SpatialEcologyAudit) -> String {
+    let mut out = String::with_capacity(1024);
+    let _ = writeln!(out, "{{");
+    let _ = writeln!(out, "  \"width\": {},", audit.width);
+    let _ = writeln!(out, "  \"height\": {},", audit.height);
+    let _ = writeln!(out, "  \"total_patches\": {},", audit.total_patches);
+    let _ = writeln!(out, "  \"occupied_patches\": {},", audit.occupied_patches);
+    let _ = writeln!(out, "  \"occupancy_fraction\": {:.6},", audit.occupancy_fraction);
+    let _ = writeln!(out, "  \"total_individuals\": {},", audit.total_individuals);
+    let _ = writeln!(out, "  \"gamma_richness\": {},", audit.gamma_richness);
+    let _ = writeln!(out, "  \"mean_alpha_richness\": {:.6},", audit.mean_alpha_richness);
+    let _ = writeln!(out, "  \"whittaker_beta_turnover\": {:.6},", audit.whittaker_beta_turnover);
+    let _ = writeln!(
+        out,
+        "  \"spatial_occupancy_evenness\": {:.6},",
+        audit.spatial_occupancy_evenness
+    );
+    let _ = writeln!(out, "  \"morans_i_exergy\": {:.6},", audit.morans_i_exergy);
+    let _ = writeln!(out, "  \"morans_i_byproduct\": {:.6},", audit.morans_i_byproduct);
+    let _ = writeln!(out, "  \"morans_i_niche\": {:.6},", audit.morans_i_niche);
+    let _ = writeln!(out, "  \"morans_i_density\": {:.6},", audit.morans_i_density);
+    let _ = writeln!(
+        out,
+        "  \"top10_exergy_hotspot_share\": {:.6},",
+        audit.top10_exergy_hotspot_share
+    );
+    let _ = writeln!(out, "  \"alpha_biome_individuals\": {},", audit.alpha_biome_individuals);
+    let _ = writeln!(out, "  \"beta_biome_individuals\": {},", audit.beta_biome_individuals);
+    let _ = writeln!(out, "  \"alpha_biome_mean_exergy\": {:.6},", audit.alpha_biome_mean_exergy);
+    let _ = writeln!(out, "  \"beta_biome_mean_exergy\": {:.6},", audit.beta_biome_mean_exergy);
+    let _ = writeln!(out, "  \"alpha_biome_mean_niche\": {:.6},", audit.alpha_biome_mean_niche);
+    let _ = writeln!(out, "  \"beta_biome_mean_niche\": {:.6},", audit.beta_biome_mean_niche);
+    let _ = writeln!(out, "  \"producers_count\": {},", audit.producers_count);
+    let _ = writeln!(out, "  \"syntrophs_count\": {},", audit.syntrophs_count);
+    let _ = writeln!(out, "  \"predators_count\": {},", audit.predators_count);
+    let _ = writeln!(out, "  \"holobionts_count\": {}", audit.holobionts_count);
+    out.push_str("}\n");
+    out
+}
+
+/// Formats a [`SpatialEcologyAudit`] as a tidy single-row RFC 4180 CSV ledger.
+pub fn format_spatial_ecology_audit_csv(audit: &SpatialEcologyAudit) -> String {
+    let mut out = String::from(
+        "width,height,total_patches,occupied_patches,occupancy_fraction,total_individuals,gamma_richness,mean_alpha_richness,whittaker_beta_turnover,spatial_occupancy_evenness,morans_i_exergy,morans_i_byproduct,morans_i_niche,morans_i_density,top10_exergy_hotspot_share,alpha_biome_individuals,beta_biome_individuals,alpha_biome_mean_exergy,beta_biome_mean_exergy,alpha_biome_mean_niche,beta_biome_mean_niche,producers_count,syntrophs_count,predators_count,holobionts_count\n",
+    );
+    let _ = writeln!(
+        out,
+        "{},{},{},{},{:.6},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{},{},{:.6},{:.6},{:.6},{:.6},{},{},{},{}",
+        audit.width,
+        audit.height,
+        audit.total_patches,
+        audit.occupied_patches,
+        audit.occupancy_fraction,
+        audit.total_individuals,
+        audit.gamma_richness,
+        audit.mean_alpha_richness,
+        audit.whittaker_beta_turnover,
+        audit.spatial_occupancy_evenness,
+        audit.morans_i_exergy,
+        audit.morans_i_byproduct,
+        audit.morans_i_niche,
+        audit.morans_i_density,
+        audit.top10_exergy_hotspot_share,
+        audit.alpha_biome_individuals,
+        audit.beta_biome_individuals,
+        audit.alpha_biome_mean_exergy,
+        audit.beta_biome_mean_exergy,
+        audit.alpha_biome_mean_niche,
+        audit.beta_biome_mean_niche,
+        audit.producers_count,
+        audit.syntrophs_count,
+        audit.predators_count,
+        audit.holobionts_count,
+    );
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toroidal_morans_i_distinguishes_clustered_uniform_and_checkerboard() {
+        let uniform = vec![1.5; 64];
+        assert_eq!(toroidal_rook_morans_i(&uniform, 8, 8), 0.0);
+
+        let mut checker = vec![0.0; 64];
+        for y in 0..8 {
+            for x in 0..8 {
+                checker[y * 8 + x] = if (x + y) % 2 == 0 { 1.0 } else { -1.0 };
+            }
+        }
+        let i_chk = toroidal_rook_morans_i(&checker, 8, 8);
+        assert!(i_chk < -0.95, "checkerboard should have Moran's I ~ -1, got {i_chk}");
+
+        let grid = SpatialGrid::new(16, 16, 1.0);
+        let i_ex = toroidal_rook_morans_i(&grid.exergy, grid.width, grid.height);
+        assert!(i_ex > 0.70, "smooth bimodal exergy profile should be positively autocorrelated: {i_ex}");
+    }
+
+    #[test]
+    fn spatial_ecology_audit_whittaker_beta_and_biome_conservation() {
+        let grid = SpatialGrid::new(16, 16, 1.1);
+        let units = vec![
+            (2, 2, 1, TrophicGuild::Producer),
+            (2, 2, 2, TrophicGuild::Syntroph),
+            (12, 12, 3, TrophicGuild::Holobiont),
+            (13, 13, 4, TrophicGuild::PredatorParasite),
+        ];
+        let audit = compute_spatial_ecology_audit(&grid, &units);
+        assert_eq!(audit.total_individuals, 4);
+        assert_eq!(audit.alpha_biome_individuals + audit.beta_biome_individuals, 4);
+        assert_eq!(audit.gamma_richness, 4);
+        assert_eq!(audit.occupied_patches, 3);
+        assert!(audit.whittaker_beta_turnover >= 1.0);
+        let json = format_spatial_ecology_audit_json(&audit);
+        assert!(json.contains("\"whittaker_beta_turnover\""));
+        assert!(json.contains("\"morans_i_exergy\""));
+        let csv = format_spatial_ecology_audit_csv(&audit);
+        assert_eq!(csv.lines().count(), 2);
+    }
+}

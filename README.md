@@ -21,7 +21,7 @@ Native Rust (`#![forbid(unsafe_code)]` library, `#![deny(unsafe_code)]` binary o
 cargo run --release                                                                                       # Interactive Live Multi-Epoch GUI
 cargo run --release -- --headless --grand-trajectory --export-newick grand.nhx --export-phylo-svg grand.svg # Continuous 8-Epoch Grand Benchmark
 cargo check --no-default-features --all-targets                                                           # Verify Headless Build Without GUI Deps
-cargo test --all-targets --release                                                                        # Run all 47 Unit, Geometry, Validation & 24 Regime Suites
+cargo test --all-targets --release                                                                        # Run all 49 Unit, Geometry, Validation & 24 Regime Suites
 ```
 
 ## GUI Controls & Hotkeys
@@ -38,7 +38,7 @@ Global keyboard shortcuts are guarded by `!ctx.wants_keyboard_input()` so text i
 | `6` | Switch to `4.25 Ga Timeline` (available in coupled `PlanetaryBiosphere` mode) |
 | `F1` / `Esc` | Toggle `About ITME` modal (`F1`); close modal or return to Main Menu (`Esc`) |
 | **Mouse Drag / Scroll** | Orbit 3D structure camera (`yaw`/`pitch`) and zoom (`0.45x..2.8x`) |
-| **`Export...` Dropdown** | Consolidated menu for Telemetry `.csv`, Multi-Epoch Habitability & Turnover `.json`/`.csv`, Multi-Seed Planetary Sensitivity Sweep `.json`/`.csv`, Phylo Network & Milestone Audit `.json`/`.csv`, Stage Atlas `.svg`, Extended Newick `.nhx`, and Phylogram `.svg` |
+| **`Export...` Dropdown** | Consolidated menu for Telemetry `.csv`, Multi-Epoch Habitability & Turnover `.json`/`.csv`, Multi-Seed Planetary Sensitivity Sweep `.json`/`.csv`, Phylo Network & Milestone Audit `.json`/`.csv`, Spatial Biodiversity & Moran's I Audit `.json`/`.csv`, Stage Atlas `.svg`, Extended Newick `.nhx`, and Phylogram `.svg` |
 | **`Milestones [-/+]`** | Collapsible toggle hiding/showing domain milestone pulse buttons to maximize canvas area |
 | **Telemetry Crosshair** | Hover bottom plots to inspect synchronized `Ga`, tick `step`, cursor `Y`, and series values (`O2 (PAL Index)`, `N/P`, `Order O`, domain curves) |
 
@@ -67,6 +67,8 @@ Global keyboard shortcuts are guarded by `!ctx.wants_keyboard_input()` so text i
 | `--export-phylo-svg <FILE>` | Export anastomosing SVG phylogram | None |
 | `--export-phylo-audit-json <FILE>` | Export reticulate phylogeny, MRO/Apicoplast cascade, EGT fraction & Price-equation audit JSON | None |
 | `--export-phylo-audit-csv <FILE>` | Export reticulate phylogeny, MRO/Apicoplast cascade, EGT fraction & Price-equation audit CSV | None |
+| `--export-spatial-audit-json <FILE>` | Export spatial lattice biodiversity (Whittaker alpha/beta/gamma), toroidal Rook Moran's I autocorrelation & biome divergence audit JSON | None |
+| `--export-spatial-audit-csv <FILE>` | Export spatial lattice biodiversity (Whittaker alpha/beta/gamma), toroidal Rook Moran's I autocorrelation & biome divergence audit CSV | None |
 | `-V`, `--version` / `-h`, `--help` | Print version (`2.3.0`) or CLI usage help and exit | — |
 
 ## Scientific Overview: 8 Epochs & 24 Evolutionary Milestones

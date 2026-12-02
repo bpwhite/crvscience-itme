@@ -78,6 +78,8 @@ OPTIONS:
     --export-phylo-svg <FILE>     Export anastomosing SVG phylogram (Mito->Hydro, Hydro->MitoS & MRO->0)
     --export-phylo-audit-json <FILE>    Export reticulate phylogeny, MRO/EGT & Price-equation audit JSON
     --export-phylo-audit-csv <FILE>     Export reticulate phylogeny, MRO/EGT & Price-equation audit CSV
+    --export-spatial-audit-json <FILE>  Export spatial biodiversity, Whittaker beta & Moran's I audit JSON
+    --export-spatial-audit-csv <FILE>   Export spatial biodiversity, Whittaker beta & Moran's I audit CSV
     -V, --version                 Print version information and exit
     -h, --help                    Print this help message"
     );
@@ -264,6 +266,22 @@ fn main() {
                     process::exit(2);
                 };
                 opts.phylo_audit_csv_path = Some(val.clone());
+            }
+            "--export-spatial-audit-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-spatial-audit-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.spatial_audit_json_path = Some(val.clone());
+            }
+            "--export-spatial-audit-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-spatial-audit-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.spatial_audit_csv_path = Some(val.clone());
             }
             "--screenshot" => {
                 i += 1;
