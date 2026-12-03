@@ -33,6 +33,7 @@ pub mod organisms;
 pub mod phylogeny;
 pub mod regimes;
 pub mod spatial;
+pub mod thermo;
 
 #[cfg(test)]
 mod tests {

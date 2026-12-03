@@ -80,6 +80,8 @@ OPTIONS:
     --export-phylo-audit-csv <FILE>     Export reticulate phylogeny, MRO/EGT & Price-equation audit CSV
     --export-spatial-audit-json <FILE>  Export spatial biodiversity, Whittaker beta & Moran's I audit JSON
     --export-spatial-audit-csv <FILE>   Export spatial biodiversity, Whittaker beta & Moran's I audit CSV
+    --export-thermo-audit-json <FILE>   Export thermodynamic exergy, Landauer efficiency & planetary boundary audit JSON
+    --export-thermo-audit-csv <FILE>    Export thermodynamic exergy, Landauer efficiency & planetary boundary audit CSV
     -V, --version                 Print version information and exit
     -h, --help                    Print this help message"
     );
@@ -282,6 +284,22 @@ fn main() {
                     process::exit(2);
                 };
                 opts.spatial_audit_csv_path = Some(val.clone());
+            }
+            "--export-thermo-audit-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-thermo-audit-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.thermo_audit_json_path = Some(val.clone());
+            }
+            "--export-thermo-audit-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-thermo-audit-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.thermo_audit_csv_path = Some(val.clone());
             }
             "--screenshot" => {
                 i += 1;

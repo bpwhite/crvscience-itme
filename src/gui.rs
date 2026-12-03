@@ -917,6 +917,8 @@ impl DomainSession {
             ExportPhyloAuditCsv,
             ExportSpatialAuditJson,
             ExportSpatialAuditCsv,
+            ExportThermoAuditJson,
+            ExportThermoAuditCsv,
             ReturnMainMenu,
         }
 
@@ -1015,6 +1017,8 @@ impl DomainSession {
             ("Export: Phylo Network & Milestone Audit CSV (.csv)", "Reticulate phylogeny & Price/MRO/EGT digest", "export phylo network audit mro egt price csv", ItmePaletteAction::ExportPhyloAuditCsv),
             ("Export: Spatial Biodiversity & Moran's I Audit JSON (.json)", "Whittaker beta turnover & toroidal spatial autocorrelation", "export spatial biodiversity morans i whittaker beta biome audit json", ItmePaletteAction::ExportSpatialAuditJson),
             ("Export: Spatial Biodiversity & Moran's I Audit CSV (.csv)", "Whittaker beta turnover & toroidal spatial autocorrelation", "export spatial biodiversity morans i whittaker beta biome audit csv", ItmePaletteAction::ExportSpatialAuditCsv),
+            ("Export: Thermodynamic Exergy & Planetary Boundary Audit JSON (.json)", "Landauer efficiency, 4-channel info diversity & Rockstrom margins", "export thermo exergy landauer planetary boundary eigen audit json", ItmePaletteAction::ExportThermoAuditJson),
+            ("Export: Thermodynamic Exergy & Planetary Boundary Audit CSV (.csv)", "Landauer efficiency, 4-channel info diversity & Rockstrom margins", "export thermo exergy landauer planetary boundary eigen audit csv", ItmePaletteAction::ExportThermoAuditCsv),
             ("Navigation: Return to Main Menu (Esc)", "Launcher", "main menu back home esc", ItmePaletteAction::ReturnMainMenu),
         ];
         for (lbl, sub, hay, act) in extra_exports {
@@ -1246,6 +1250,18 @@ impl DomainSession {
                     let fname = format!("itme_{slug}_step{step}_spatial_audit.csv");
                     self.save_text_with_dialog(&fname, "Spatial Ecology Audit CSV", "csv", &csv);
                 }
+                ItmePaletteAction::ExportThermoAuditJson => {
+                    let audit = self.world.compute_thermodynamic_boundary_audit();
+                    let json = SimulationWorld::export_thermo_boundary_audit_json(&audit);
+                    let fname = format!("itme_{slug}_step{step}_thermo_audit.json");
+                    self.save_text_with_dialog(&fname, "Thermodynamic Boundary Audit JSON", "json", &json);
+                }
+                ItmePaletteAction::ExportThermoAuditCsv => {
+                    let audit = self.world.compute_thermodynamic_boundary_audit();
+                    let csv = SimulationWorld::export_thermo_boundary_audit_csv(&audit);
+                    let fname = format!("itme_{slug}_step{step}_thermo_audit.csv");
+                    self.save_text_with_dialog(&fname, "Thermodynamic Boundary Audit CSV", "csv", &csv);
+                }
                 ItmePaletteAction::ReturnMainMenu => self.wants_main_menu = true,
             }
         }
@@ -1388,6 +1404,28 @@ impl DomainSession {
                         let csv = SimulationWorld::export_spatial_ecology_audit_csv(&audit);
                         let fname = format!("itme_{slug}_step{step}_spatial_audit.csv");
                         self.save_text_with_dialog(&fname, "Spatial Ecology Audit CSV", "csv", &csv);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Thermodynamic Exergy & Boundary Audit JSON (.json)")
+                        .on_hover_text("Export Landauer efficiency, 4-channel information diversity, Eigen headroom & planetary boundary safety margins to JSON.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_thermodynamic_boundary_audit();
+                        let json = SimulationWorld::export_thermo_boundary_audit_json(&audit);
+                        let fname = format!("itme_{slug}_step{step}_thermo_audit.json");
+                        self.save_text_with_dialog(&fname, "Thermodynamic Boundary Audit JSON", "json", &json);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Thermodynamic Exergy & Boundary Audit CSV (.csv)")
+                        .on_hover_text("Export Landauer efficiency, 4-channel information diversity, Eigen headroom & planetary boundary safety margins to CSV.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_thermodynamic_boundary_audit();
+                        let csv = SimulationWorld::export_thermo_boundary_audit_csv(&audit);
+                        let fname = format!("itme_{slug}_step{step}_thermo_audit.csv");
+                        self.save_text_with_dialog(&fname, "Thermodynamic Boundary Audit CSV", "csv", &csv);
                         ui.close_menu();
                     }
                     ui.separator();

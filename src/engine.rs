@@ -38,6 +38,10 @@ use crate::spatial::{
     format_spatial_ecology_audit_json, normalized_sequence_divergence, BiomeZone,
     SpatialEcologyAudit, SpatialGrid, DEFAULT_GRID_DIM,
 };
+use crate::thermo::{
+    compute_thermodynamic_boundary_audit, format_thermo_boundary_audit_csv,
+    format_thermo_boundary_audit_json, ThermodynamicBoundaryAudit,
+};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SimulationMode {
@@ -5586,5 +5590,21 @@ impl SimulationWorld {
     /// Exports a [`SpatialEcologyAudit`] to a tidy single-row RFC 4180 CSV ledger.
     pub fn export_spatial_ecology_audit_csv(audit: &SpatialEcologyAudit) -> String {
         format_spatial_ecology_audit_csv(audit)
+    }
+
+    /// Computes a thermodynamic exergy, Landauer efficiency, 4-channel information portfolio &
+    /// Rockström planetary boundary margin audit for the current trajectory history.
+    pub fn compute_thermodynamic_boundary_audit(&self) -> ThermodynamicBoundaryAudit {
+        compute_thermodynamic_boundary_audit(&self.history, self.classified_regime.code())
+    }
+
+    /// Exports a [`ThermodynamicBoundaryAudit`] to deterministic RFC 8259 JSON.
+    pub fn export_thermo_boundary_audit_json(audit: &ThermodynamicBoundaryAudit) -> String {
+        format_thermo_boundary_audit_json(audit)
+    }
+
+    /// Exports a [`ThermodynamicBoundaryAudit`] to a tidy single-row RFC 4180 CSV ledger.
+    pub fn export_thermo_boundary_audit_csv(audit: &ThermodynamicBoundaryAudit) -> String {
+        format_thermo_boundary_audit_csv(audit)
     }
 }
