@@ -919,6 +919,8 @@ impl DomainSession {
             ExportSpatialAuditCsv,
             ExportThermoAuditJson,
             ExportThermoAuditCsv,
+            ExportCriticalityAuditJson,
+            ExportCriticalityAuditCsv,
             ReturnMainMenu,
         }
 
@@ -1019,6 +1021,8 @@ impl DomainSession {
             ("Export: Spatial Biodiversity & Moran's I Audit CSV (.csv)", "Whittaker beta turnover & toroidal spatial autocorrelation", "export spatial biodiversity morans i whittaker beta biome audit csv", ItmePaletteAction::ExportSpatialAuditCsv),
             ("Export: Thermodynamic Exergy & Planetary Boundary Audit JSON (.json)", "Landauer efficiency, 4-channel info diversity & Rockstrom margins", "export thermo exergy landauer planetary boundary eigen audit json", ItmePaletteAction::ExportThermoAuditJson),
             ("Export: Thermodynamic Exergy & Planetary Boundary Audit CSV (.csv)", "Landauer efficiency, 4-channel info diversity & Rockstrom margins", "export thermo exergy landauer planetary boundary eigen audit csv", ItmePaletteAction::ExportThermoAuditCsv),
+            ("Export: Early-Warning Signals & Criticality Audit JSON (.json)", "Scheffer/Dakos CSD AR(1), Kendall tau & Pettitt regime shifts", "export criticality ews early warning ar1 kendall pettitt tipping point regime shift json", ItmePaletteAction::ExportCriticalityAuditJson),
+            ("Export: Early-Warning Signals & Criticality Audit CSV (.csv)", "Scheffer/Dakos CSD AR(1), Kendall tau & Pettitt regime shifts", "export criticality ews early warning ar1 kendall pettitt tipping point regime shift csv", ItmePaletteAction::ExportCriticalityAuditCsv),
             ("Navigation: Return to Main Menu (Esc)", "Launcher", "main menu back home esc", ItmePaletteAction::ReturnMainMenu),
         ];
         for (lbl, sub, hay, act) in extra_exports {
@@ -1262,6 +1266,18 @@ impl DomainSession {
                     let fname = format!("itme_{slug}_step{step}_thermo_audit.csv");
                     self.save_text_with_dialog(&fname, "Thermodynamic Boundary Audit CSV", "csv", &csv);
                 }
+                ItmePaletteAction::ExportCriticalityAuditJson => {
+                    let audit = self.world.compute_criticality_ews_audit();
+                    let json = SimulationWorld::export_criticality_ews_audit_json(&audit);
+                    let fname = format!("itme_{slug}_step{step}_criticality_audit.json");
+                    self.save_text_with_dialog(&fname, "Criticality EWS Audit JSON", "json", &json);
+                }
+                ItmePaletteAction::ExportCriticalityAuditCsv => {
+                    let audit = self.world.compute_criticality_ews_audit();
+                    let csv = SimulationWorld::export_criticality_ews_audit_csv(&audit);
+                    let fname = format!("itme_{slug}_step{step}_criticality_audit.csv");
+                    self.save_text_with_dialog(&fname, "Criticality EWS Audit CSV", "csv", &csv);
+                }
                 ItmePaletteAction::ReturnMainMenu => self.wants_main_menu = true,
             }
         }
@@ -1426,6 +1442,28 @@ impl DomainSession {
                         let csv = SimulationWorld::export_thermo_boundary_audit_csv(&audit);
                         let fname = format!("itme_{slug}_step{step}_thermo_audit.csv");
                         self.save_text_with_dialog(&fname, "Thermodynamic Boundary Audit CSV", "csv", &csv);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Early-Warning Signals & Criticality Audit JSON (.json)")
+                        .on_hover_text("Export Scheffer/Dakos Critical Slowing Down (AR1, Kendall tau), Pettitt regime-shift changepoints & O2/CO2 coupling to JSON.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_criticality_ews_audit();
+                        let json = SimulationWorld::export_criticality_ews_audit_json(&audit);
+                        let fname = format!("itme_{slug}_step{step}_criticality_audit.json");
+                        self.save_text_with_dialog(&fname, "Criticality EWS Audit JSON", "json", &json);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Early-Warning Signals & Criticality Audit CSV (.csv)")
+                        .on_hover_text("Export Scheffer/Dakos Critical Slowing Down (AR1, Kendall tau), Pettitt regime-shift changepoints & O2/CO2 coupling to CSV.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_criticality_ews_audit();
+                        let csv = SimulationWorld::export_criticality_ews_audit_csv(&audit);
+                        let fname = format!("itme_{slug}_step{step}_criticality_audit.csv");
+                        self.save_text_with_dialog(&fname, "Criticality EWS Audit CSV", "csv", &csv);
                         ui.close_menu();
                     }
                     ui.separator();

@@ -48,6 +48,8 @@ pub struct ConsoleOptions {
     pub spatial_audit_csv_path: Option<String>,
     pub thermo_audit_json_path: Option<String>,
     pub thermo_audit_csv_path: Option<String>,
+    pub criticality_audit_json_path: Option<String>,
+    pub criticality_audit_csv_path: Option<String>,
     pub grand_trajectory: bool,
 }
 
@@ -74,6 +76,8 @@ impl Default for ConsoleOptions {
             spatial_audit_csv_path: None,
             thermo_audit_json_path: None,
             thermo_audit_csv_path: None,
+            criticality_audit_json_path: None,
+            criticality_audit_csv_path: None,
             grand_trajectory: false,
         }
     }
@@ -193,6 +197,23 @@ pub fn run_grand_trajectory_headless(opts: &ConsoleOptions) -> io::Result<()> {
             println!("[Export] Wrote ITME v23.0 thermodynamic exergy & planetary boundary audit CSV to: {cp}");
         }
     }
+    if opts.criticality_audit_json_path.is_some() || opts.criticality_audit_csv_path.is_some() {
+        let crit_audit = world.compute_criticality_ews_audit();
+        if let Some(ref jp) = opts.criticality_audit_json_path {
+            write_file_creating_dirs(
+                jp,
+                &SimulationWorld::export_criticality_ews_audit_json(&crit_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 early-warning signals & regime-shift criticality audit JSON to: {jp}");
+        }
+        if let Some(ref cp) = opts.criticality_audit_csv_path {
+            write_file_creating_dirs(
+                cp,
+                &SimulationWorld::export_criticality_ews_audit_csv(&crit_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 early-warning signals & regime-shift criticality audit CSV to: {cp}");
+        }
+    }
     Ok(())
 }
 
@@ -221,6 +242,7 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
     let mut last_phylo_audit = None;
     let mut last_spatial_audit = None;
     let mut last_thermo_audit = None;
+    let mut last_criticality_audit = None;
     let mut svg_panels = Vec::new();
     let cam = Camera3D::default();
 
@@ -398,6 +420,9 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
         if opts.thermo_audit_json_path.is_some() || opts.thermo_audit_csv_path.is_some() {
             last_thermo_audit = Some(world.compute_thermodynamic_boundary_audit());
         }
+        if opts.criticality_audit_json_path.is_some() || opts.criticality_audit_csv_path.is_some() {
+            last_criticality_audit = Some(world.compute_criticality_ews_audit());
+        }
     }
 
     if let Some(ref path) = opts.csv_path {
@@ -489,6 +514,27 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
             )?;
             println!(
                 "[Export] Wrote ITME v23.0 thermodynamic exergy & planetary boundary audit CSV to: {path}"
+            );
+        }
+    }
+
+    if let Some(ref audit) = last_criticality_audit {
+        if let Some(ref path) = opts.criticality_audit_json_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_criticality_ews_audit_json(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 early-warning signals & regime-shift criticality audit JSON to: {path}"
+            );
+        }
+        if let Some(ref path) = opts.criticality_audit_csv_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_criticality_ews_audit_csv(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 early-warning signals & regime-shift criticality audit CSV to: {path}"
             );
         }
     }

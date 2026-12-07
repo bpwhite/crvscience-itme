@@ -24,6 +24,7 @@
 //! `Epoch 8: Gaia-2.0 Planetary Biogeochemical Homeostasis`!
 
 pub mod console;
+pub mod criticality;
 pub mod engine;
 pub mod geometry;
 #[cfg(feature = "gui")]

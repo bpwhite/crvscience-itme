@@ -82,6 +82,8 @@ OPTIONS:
     --export-spatial-audit-csv <FILE>   Export spatial biodiversity, Whittaker beta & Moran's I audit CSV
     --export-thermo-audit-json <FILE>   Export thermodynamic exergy, Landauer efficiency & planetary boundary audit JSON
     --export-thermo-audit-csv <FILE>    Export thermodynamic exergy, Landauer efficiency & planetary boundary audit CSV
+    --export-criticality-json <FILE>    Export early-warning signals (AR1/Kendall tau) & Pettitt regime-shift criticality audit JSON
+    --export-criticality-csv <FILE>     Export early-warning signals (AR1/Kendall tau) & Pettitt regime-shift criticality audit CSV
     -V, --version                 Print version information and exit
     -h, --help                    Print this help message"
     );
@@ -300,6 +302,22 @@ fn main() {
                     process::exit(2);
                 };
                 opts.thermo_audit_csv_path = Some(val.clone());
+            }
+            "--export-criticality-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-criticality-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.criticality_audit_json_path = Some(val.clone());
+            }
+            "--export-criticality-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-criticality-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.criticality_audit_csv_path = Some(val.clone());
             }
             "--screenshot" => {
                 i += 1;

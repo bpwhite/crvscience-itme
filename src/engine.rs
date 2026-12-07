@@ -38,6 +38,10 @@ use crate::spatial::{
     format_spatial_ecology_audit_json, normalized_sequence_divergence, BiomeZone,
     SpatialEcologyAudit, SpatialGrid, DEFAULT_GRID_DIM,
 };
+use crate::criticality::{
+    compute_criticality_ews_audit, format_criticality_audit_csv, format_criticality_audit_json,
+    CriticalityEwsAudit,
+};
 use crate::thermo::{
     compute_thermodynamic_boundary_audit, format_thermo_boundary_audit_csv,
     format_thermo_boundary_audit_json, ThermodynamicBoundaryAudit,
@@ -5606,5 +5610,21 @@ impl SimulationWorld {
     /// Exports a [`ThermodynamicBoundaryAudit`] to a tidy single-row RFC 4180 CSV ledger.
     pub fn export_thermo_boundary_audit_csv(audit: &ThermodynamicBoundaryAudit) -> String {
         format_thermo_boundary_audit_csv(audit)
+    }
+
+    /// Computes an Early-Warning Signals (Scheffer/Dakos CSD), Pettitt regime-shift changepoint,
+    /// and biotic-geochemical lag-1 coupling audit across the current trajectory history.
+    pub fn compute_criticality_ews_audit(&self) -> CriticalityEwsAudit {
+        compute_criticality_ews_audit(&self.history, self.classified_regime.code())
+    }
+
+    /// Exports a [`CriticalityEwsAudit`] to deterministic RFC 8259 JSON.
+    pub fn export_criticality_ews_audit_json(audit: &CriticalityEwsAudit) -> String {
+        format_criticality_audit_json(audit)
+    }
+
+    /// Exports a [`CriticalityEwsAudit`] to a tidy per-observable RFC 4180 CSV table.
+    pub fn export_criticality_ews_audit_csv(audit: &CriticalityEwsAudit) -> String {
+        format_criticality_audit_csv(audit)
     }
 }
