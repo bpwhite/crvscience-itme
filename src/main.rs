@@ -84,6 +84,8 @@ OPTIONS:
     --export-thermo-audit-csv <FILE>    Export thermodynamic exergy, Landauer efficiency & planetary boundary audit CSV
     --export-criticality-json <FILE>    Export early-warning signals (AR1/Kendall tau) & Pettitt regime-shift criticality audit JSON
     --export-criticality-csv <FILE>     Export early-warning signals (AR1/Kendall tau) & Pettitt regime-shift criticality audit CSV
+    --export-selection-audit-json <FILE>  Export multilevel Price selection partitioning, Crow I, Fisher rate & ETI policing audit JSON
+    --export-selection-audit-csv <FILE>   Export multilevel Price selection partitioning & per-clade fitness/leverage CSV
     -V, --version                 Print version information and exit
     -h, --help                    Print this help message"
     );
@@ -318,6 +320,22 @@ fn main() {
                     process::exit(2);
                 };
                 opts.criticality_audit_csv_path = Some(val.clone());
+            }
+            "--export-selection-audit-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-selection-audit-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.selection_audit_json_path = Some(val.clone());
+            }
+            "--export-selection-audit-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-selection-audit-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.selection_audit_csv_path = Some(val.clone());
             }
             "--screenshot" => {
                 i += 1;

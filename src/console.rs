@@ -50,6 +50,8 @@ pub struct ConsoleOptions {
     pub thermo_audit_csv_path: Option<String>,
     pub criticality_audit_json_path: Option<String>,
     pub criticality_audit_csv_path: Option<String>,
+    pub selection_audit_json_path: Option<String>,
+    pub selection_audit_csv_path: Option<String>,
     pub grand_trajectory: bool,
 }
 
@@ -78,6 +80,8 @@ impl Default for ConsoleOptions {
             thermo_audit_csv_path: None,
             criticality_audit_json_path: None,
             criticality_audit_csv_path: None,
+            selection_audit_json_path: None,
+            selection_audit_csv_path: None,
             grand_trajectory: false,
         }
     }
@@ -214,6 +218,23 @@ pub fn run_grand_trajectory_headless(opts: &ConsoleOptions) -> io::Result<()> {
             println!("[Export] Wrote ITME v23.0 early-warning signals & regime-shift criticality audit CSV to: {cp}");
         }
     }
+    if opts.selection_audit_json_path.is_some() || opts.selection_audit_csv_path.is_some() {
+        let sel_audit = world.compute_multilevel_selection_audit();
+        if let Some(ref jp) = opts.selection_audit_json_path {
+            write_file_creating_dirs(
+                jp,
+                &SimulationWorld::export_multilevel_selection_audit_json(&sel_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 multilevel selection & ETI policing audit JSON to: {jp}");
+        }
+        if let Some(ref cp) = opts.selection_audit_csv_path {
+            write_file_creating_dirs(
+                cp,
+                &SimulationWorld::export_multilevel_selection_audit_csv(&sel_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 multilevel selection & ETI policing audit CSV to: {cp}");
+        }
+    }
     Ok(())
 }
 
@@ -243,6 +264,7 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
     let mut last_spatial_audit = None;
     let mut last_thermo_audit = None;
     let mut last_criticality_audit = None;
+    let mut last_selection_audit = None;
     let mut svg_panels = Vec::new();
     let cam = Camera3D::default();
 
@@ -423,6 +445,9 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
         if opts.criticality_audit_json_path.is_some() || opts.criticality_audit_csv_path.is_some() {
             last_criticality_audit = Some(world.compute_criticality_ews_audit());
         }
+        if opts.selection_audit_json_path.is_some() || opts.selection_audit_csv_path.is_some() {
+            last_selection_audit = Some(world.compute_multilevel_selection_audit());
+        }
     }
 
     if let Some(ref path) = opts.csv_path {
@@ -535,6 +560,27 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
             )?;
             println!(
                 "[Export] Wrote ITME v23.0 early-warning signals & regime-shift criticality audit CSV to: {path}"
+            );
+        }
+    }
+
+    if let Some(ref audit) = last_selection_audit {
+        if let Some(ref path) = opts.selection_audit_json_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_multilevel_selection_audit_json(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 multilevel selection & ETI policing audit JSON to: {path}"
+            );
+        }
+        if let Some(ref path) = opts.selection_audit_csv_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_multilevel_selection_audit_csv(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 multilevel selection & ETI policing audit CSV to: {path}"
             );
         }
     }

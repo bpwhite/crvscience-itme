@@ -921,6 +921,8 @@ impl DomainSession {
             ExportThermoAuditCsv,
             ExportCriticalityAuditJson,
             ExportCriticalityAuditCsv,
+            ExportSelectionAuditJson,
+            ExportSelectionAuditCsv,
             ReturnMainMenu,
         }
 
@@ -1023,6 +1025,8 @@ impl DomainSession {
             ("Export: Thermodynamic Exergy & Planetary Boundary Audit CSV (.csv)", "Landauer efficiency, 4-channel info diversity & Rockstrom margins", "export thermo exergy landauer planetary boundary eigen audit csv", ItmePaletteAction::ExportThermoAuditCsv),
             ("Export: Early-Warning Signals & Criticality Audit JSON (.json)", "Scheffer/Dakos CSD AR(1), Kendall tau & Pettitt regime shifts", "export criticality ews early warning ar1 kendall pettitt tipping point regime shift json", ItmePaletteAction::ExportCriticalityAuditJson),
             ("Export: Early-Warning Signals & Criticality Audit CSV (.csv)", "Scheffer/Dakos CSD AR(1), Kendall tau & Pettitt regime shifts", "export criticality ews early warning ar1 kendall pettitt tipping point regime shift csv", ItmePaletteAction::ExportCriticalityAuditCsv),
+            ("Export: Multilevel Selection & ETI Policing Audit JSON (.json)", "Price between/within clade selection, Crow I, Fisher rate & policing efficiency", "export multilevel selection price equation crow fisher gini clade policing eti audit json", ItmePaletteAction::ExportSelectionAuditJson),
+            ("Export: Multilevel Selection & ETI Policing Audit CSV (.csv)", "Per-clade fitness, informational leverage & within-clade selection table", "export multilevel selection price equation crow fisher gini clade policing eti audit csv", ItmePaletteAction::ExportSelectionAuditCsv),
             ("Navigation: Return to Main Menu (Esc)", "Launcher", "main menu back home esc", ItmePaletteAction::ReturnMainMenu),
         ];
         for (lbl, sub, hay, act) in extra_exports {
@@ -1278,6 +1282,18 @@ impl DomainSession {
                     let fname = format!("itme_{slug}_step{step}_criticality_audit.csv");
                     self.save_text_with_dialog(&fname, "Criticality EWS Audit CSV", "csv", &csv);
                 }
+                ItmePaletteAction::ExportSelectionAuditJson => {
+                    let audit = self.world.compute_multilevel_selection_audit();
+                    let json = SimulationWorld::export_multilevel_selection_audit_json(&audit);
+                    let fname = format!("itme_{slug}_step{step}_selection_audit.json");
+                    self.save_text_with_dialog(&fname, "Multilevel Selection Audit JSON", "json", &json);
+                }
+                ItmePaletteAction::ExportSelectionAuditCsv => {
+                    let audit = self.world.compute_multilevel_selection_audit();
+                    let csv = SimulationWorld::export_multilevel_selection_audit_csv(&audit);
+                    let fname = format!("itme_{slug}_step{step}_selection_audit.csv");
+                    self.save_text_with_dialog(&fname, "Multilevel Selection Audit CSV", "csv", &csv);
+                }
                 ItmePaletteAction::ReturnMainMenu => self.wants_main_menu = true,
             }
         }
@@ -1464,6 +1480,28 @@ impl DomainSession {
                         let csv = SimulationWorld::export_criticality_ews_audit_csv(&audit);
                         let fname = format!("itme_{slug}_step{step}_criticality_audit.csv");
                         self.save_text_with_dialog(&fname, "Criticality EWS Audit CSV", "csv", &csv);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Multilevel Selection & ETI Policing Audit JSON (.json)")
+                        .on_hover_text("Export Multilevel Price-Equation between/within-clade selection, Crow's I, Fisher rate, Gini, clade R^2 & ETI policing efficiency to JSON.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_multilevel_selection_audit();
+                        let json = SimulationWorld::export_multilevel_selection_audit_json(&audit);
+                        let fname = format!("itme_{slug}_step{step}_selection_audit.json");
+                        self.save_text_with_dialog(&fname, "Multilevel Selection Audit JSON", "json", &json);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Multilevel Selection & ETI Policing Audit CSV (.csv)")
+                        .on_hover_text("Export per-clade fitness, informational leverage & within-clade selection covariance table to CSV.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_multilevel_selection_audit();
+                        let csv = SimulationWorld::export_multilevel_selection_audit_csv(&audit);
+                        let fname = format!("itme_{slug}_step{step}_selection_audit.csv");
+                        self.save_text_with_dialog(&fname, "Multilevel Selection Audit CSV", "csv", &csv);
                         ui.close_menu();
                     }
                     ui.separator();

@@ -42,6 +42,10 @@ use crate::criticality::{
     compute_criticality_ews_audit, format_criticality_audit_csv, format_criticality_audit_json,
     CriticalityEwsAudit,
 };
+use crate::selection::{
+    compute_multilevel_selection_audit, format_selection_audit_csv, format_selection_audit_json,
+    MultilevelSelectionAudit, PolicingCounterSnapshot,
+};
 use crate::thermo::{
     compute_thermodynamic_boundary_audit, format_thermo_boundary_audit_csv,
     format_thermo_boundary_audit_json, ThermodynamicBoundaryAudit,
@@ -5626,5 +5630,39 @@ impl SimulationWorld {
     /// Exports a [`CriticalityEwsAudit`] to a tidy per-observable RFC 4180 CSV table.
     pub fn export_criticality_ews_audit_csv(audit: &CriticalityEwsAudit) -> String {
         format_criticality_audit_csv(audit)
+    }
+
+    /// Computes a Multilevel Price-Equation Selection Partitioning (`S_between + S_within = S_total`),
+    /// Crow's Opportunity for Selection (`I`), Fisher's Fundamental Theorem Rate, Clade `R^2`,
+    /// and ETI Conflict-Policing Efficiency Audit for the current population and history.
+    pub fn compute_multilevel_selection_audit(&self) -> MultilevelSelectionAudit {
+        let policing = PolicingCounterSnapshot {
+            apoptotic_culls: self.total_apoptotic_culls,
+            neoplastic_collapses: self.total_neoplastic_collapses,
+            policed_eggs: self.total_policed_eggs,
+            colony_anarchy_collapses: self.total_colony_anarchy_collapses,
+            antimicrobial_shields: self.total_antimicrobial_shields,
+            garden_blight_collapses: self.total_garden_blight_collapses,
+            peer_retraction_audits: self.total_peer_retraction_audits,
+            archive_corruption_collapses: self.total_archive_corruption_collapses,
+            formal_proofs_verified: self.total_formal_proofs_verified,
+            recursive_model_collapses: self.total_recursive_model_collapses,
+        };
+        compute_multilevel_selection_audit(
+            &self.population,
+            &self.history,
+            policing,
+            self.classified_regime.code(),
+        )
+    }
+
+    /// Exports a [`MultilevelSelectionAudit`] to deterministic RFC 8259 JSON.
+    pub fn export_multilevel_selection_audit_json(audit: &MultilevelSelectionAudit) -> String {
+        format_selection_audit_json(audit)
+    }
+
+    /// Exports a [`MultilevelSelectionAudit`] to a tidy per-clade RFC 4180 CSV table.
+    pub fn export_multilevel_selection_audit_csv(audit: &MultilevelSelectionAudit) -> String {
+        format_selection_audit_csv(audit)
     }
 }

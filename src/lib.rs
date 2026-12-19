@@ -33,6 +33,7 @@ pub mod model;
 pub mod organisms;
 pub mod phylogeny;
 pub mod regimes;
+pub mod selection;
 pub mod spatial;
 pub mod thermo;
 
