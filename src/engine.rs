@@ -42,6 +42,10 @@ use crate::criticality::{
     compute_criticality_ews_audit, format_criticality_audit_csv, format_criticality_audit_json,
     CriticalityEwsAudit,
 };
+use crate::macroevo::{
+    compute_macroevo_diversification_audit, format_macroevo_audit_csv, format_macroevo_audit_json,
+    MacroevoDiversificationAudit,
+};
 use crate::selection::{
     compute_multilevel_selection_audit, format_selection_audit_csv, format_selection_audit_json,
     MultilevelSelectionAudit, PolicingCounterSnapshot,
@@ -5664,5 +5668,29 @@ impl SimulationWorld {
     /// Exports a [`MultilevelSelectionAudit`] to a tidy per-clade RFC 4180 CSV table.
     pub fn export_multilevel_selection_audit_csv(audit: &MultilevelSelectionAudit) -> String {
         format_selection_audit_csv(audit)
+    }
+
+    /// Computes a Macroevolutionary Diversification, Lineage-Through-Time (`LTT`), Pybus–Harvey
+    /// `gamma`, Colless/Sackin Balance, Van Valen Survivorship & 4x4 Trophic-Guild Markov Audit.
+    pub fn compute_macroevo_diversification_audit(&self) -> MacroevoDiversificationAudit {
+        compute_macroevo_diversification_audit(
+            &self.phylogeny,
+            &self.history,
+            self.classified_regime.code(),
+        )
+    }
+
+    /// Exports a [`MacroevoDiversificationAudit`] to deterministic RFC 8259 JSON.
+    pub fn export_macroevo_diversification_audit_json(
+        audit: &MacroevoDiversificationAudit,
+    ) -> String {
+        format_macroevo_audit_json(audit)
+    }
+
+    /// Exports a [`MacroevoDiversificationAudit`] LTT & Foote turnover series to RFC 4180 CSV.
+    pub fn export_macroevo_diversification_audit_csv(
+        audit: &MacroevoDiversificationAudit,
+    ) -> String {
+        format_macroevo_audit_csv(audit)
     }
 }

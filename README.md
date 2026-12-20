@@ -21,7 +21,7 @@ Native Rust (`#![forbid(unsafe_code)]` library, `#![deny(unsafe_code)]` binary o
 cargo run --release                                                                                       # Interactive Live Multi-Epoch GUI
 cargo run --release -- --headless --grand-trajectory --export-newick grand.nhx --export-phylo-svg grand.svg # Continuous 8-Epoch Grand Benchmark
 cargo check --no-default-features --all-targets                                                           # Verify Headless Build Without GUI Deps
-cargo test --all-targets --release                                                                        # Run all 54 Unit, Geometry, Validation & 24 Regime Suites
+cargo test --all-targets --release                                                                        # Run all 56 Unit, Geometry, Validation & 24 Regime Suites
 ```
 
 ## GUI Controls & Hotkeys
@@ -38,7 +38,7 @@ Global keyboard shortcuts are guarded by `!ctx.wants_keyboard_input()` so text i
 | `6` | Switch to `4.25 Ga Timeline` (available in coupled `PlanetaryBiosphere` mode) |
 | `F1` / `Esc` | Toggle `About ITME` modal (`F1`); close modal or return to Main Menu (`Esc`) |
 | **Mouse Drag / Scroll** | Orbit 3D structure camera (`yaw`/`pitch`) and zoom (`0.45x..2.8x`) |
-| **`Export...` Dropdown** | Consolidated menu for Telemetry `.csv`, Multi-Epoch Habitability & Turnover `.json`/`.csv`, Multi-Seed Planetary Sensitivity Sweep `.json`/`.csv`, Phylo Network & Milestone Audit `.json`/`.csv`, Spatial Biodiversity & Moran's I Audit `.json`/`.csv`, Thermodynamic Exergy & Planetary Boundary Audit `.json`/`.csv`, Early-Warning Signals & Criticality Audit `.json`/`.csv`, Multilevel Selection & ETI Policing Audit `.json`/`.csv`, Stage Atlas `.svg`, Extended Newick `.nhx`, and Phylogram `.svg` |
+| **`Export...` Dropdown** | Consolidated menu for Telemetry `.csv`, Multi-Epoch Habitability & Turnover `.json`/`.csv`, Multi-Seed Planetary Sensitivity Sweep `.json`/`.csv`, Phylo Network & Milestone Audit `.json`/`.csv`, Spatial Biodiversity & Moran's I Audit `.json`/`.csv`, Thermodynamic Exergy & Planetary Boundary Audit `.json`/`.csv`, Early-Warning Signals & Criticality Audit `.json`/`.csv`, Multilevel Selection & ETI Policing Audit `.json`/`.csv`, Macroevolutionary LTT & Trophic Markov Audit `.json`/`.csv`, Stage Atlas `.svg`, Extended Newick `.nhx`, and Phylogram `.svg` |
 | **`Milestones [-/+]`** | Collapsible toggle hiding/showing domain milestone pulse buttons to maximize canvas area |
 | **Telemetry Crosshair** | Hover bottom plots to inspect synchronized `Ga`, tick `step`, cursor `Y`, and series values (`O2 (PAL Index)`, `N/P`, `Order O`, domain curves) |
 
@@ -75,6 +75,8 @@ Global keyboard shortcuts are guarded by `!ctx.wants_keyboard_input()` so text i
 | `--export-criticality-csv <FILE>` | Export Scheffer/Dakos Critical Slowing Down (`AR(1)`, Kendall `tau`), Pettitt regime-shift changepoints & `O2`/`CO2` lag-1 coupling audit CSV | None |
 | `--export-selection-audit-json <FILE>` | Export Multilevel Price-Equation selection partitioning (`S_between + S_within = S_total`), Crow's `I`, Fisher fitness rate, Gini, clade `R^2` & ETI conflict-policing efficiency audit JSON | None |
 | `--export-selection-audit-csv <FILE>` | Export per-clade fitness, informational leverage `L_I` & within-clade selection covariance table CSV | None |
+| `--export-macroevo-audit-json <FILE>` | Export Macroevolutionary LTT diversification (`lambda`, `mu`, `r`, `epsilon`), Pybus–Harvey `gamma`, Colless/Sackin balance, Van Valen survivorship CV, Foote turnover & 4x4 trophic-guild Markov transition (`PNC`) audit JSON | None |
+| `--export-macroevo-audit-csv <FILE>` | Export tick-by-tick Lineage-Through-Time (`LTT`) richness, speciation splits, reticulations & Foote per-capita origination/extinction turnover CSV | None |
 | `-V`, `--version` / `-h`, `--help` | Print version (`2.3.0`) or CLI usage help and exit | — |
 
 ## Scientific Overview: 8 Epochs & 24 Evolutionary Milestones

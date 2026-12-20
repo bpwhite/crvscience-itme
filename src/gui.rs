@@ -923,6 +923,8 @@ impl DomainSession {
             ExportCriticalityAuditCsv,
             ExportSelectionAuditJson,
             ExportSelectionAuditCsv,
+            ExportMacroevoAuditJson,
+            ExportMacroevoAuditCsv,
             ReturnMainMenu,
         }
 
@@ -1027,6 +1029,8 @@ impl DomainSession {
             ("Export: Early-Warning Signals & Criticality Audit CSV (.csv)", "Scheffer/Dakos CSD AR(1), Kendall tau & Pettitt regime shifts", "export criticality ews early warning ar1 kendall pettitt tipping point regime shift csv", ItmePaletteAction::ExportCriticalityAuditCsv),
             ("Export: Multilevel Selection & ETI Policing Audit JSON (.json)", "Price between/within clade selection, Crow I, Fisher rate & policing efficiency", "export multilevel selection price equation crow fisher gini clade policing eti audit json", ItmePaletteAction::ExportSelectionAuditJson),
             ("Export: Multilevel Selection & ETI Policing Audit CSV (.csv)", "Per-clade fitness, informational leverage & within-clade selection table", "export multilevel selection price equation crow fisher gini clade policing eti audit csv", ItmePaletteAction::ExportSelectionAuditCsv),
+            ("Export: Macroevolutionary LTT & Trophic Markov Audit JSON (.json)", "Pybus-Harvey gamma, Colless/Sackin balance, Van Valen CV, Foote turnover & 4x4 trophic Markov", "export macroevo diversification ltt pybus harvey gamma colless sackin van valen foote trophic markov pnc audit json", ItmePaletteAction::ExportMacroevoAuditJson),
+            ("Export: Macroevolutionary LTT & Foote Turnover CSV (.csv)", "Tick-by-tick Lineage-Through-Time richness, speciation, reticulations & Foote rates", "export macroevo diversification ltt pybus harvey gamma colless sackin van valen foote trophic markov pnc audit csv", ItmePaletteAction::ExportMacroevoAuditCsv),
             ("Navigation: Return to Main Menu (Esc)", "Launcher", "main menu back home esc", ItmePaletteAction::ReturnMainMenu),
         ];
         for (lbl, sub, hay, act) in extra_exports {
@@ -1294,6 +1298,18 @@ impl DomainSession {
                     let fname = format!("itme_{slug}_step{step}_selection_audit.csv");
                     self.save_text_with_dialog(&fname, "Multilevel Selection Audit CSV", "csv", &csv);
                 }
+                ItmePaletteAction::ExportMacroevoAuditJson => {
+                    let audit = self.world.compute_macroevo_diversification_audit();
+                    let json = SimulationWorld::export_macroevo_diversification_audit_json(&audit);
+                    let fname = format!("itme_{slug}_step{step}_macroevo_audit.json");
+                    self.save_text_with_dialog(&fname, "Macroevo Diversification Audit JSON", "json", &json);
+                }
+                ItmePaletteAction::ExportMacroevoAuditCsv => {
+                    let audit = self.world.compute_macroevo_diversification_audit();
+                    let csv = SimulationWorld::export_macroevo_diversification_audit_csv(&audit);
+                    let fname = format!("itme_{slug}_step{step}_macroevo_ltt.csv");
+                    self.save_text_with_dialog(&fname, "Macroevo LTT Turnover CSV", "csv", &csv);
+                }
                 ItmePaletteAction::ReturnMainMenu => self.wants_main_menu = true,
             }
         }
@@ -1502,6 +1518,28 @@ impl DomainSession {
                         let csv = SimulationWorld::export_multilevel_selection_audit_csv(&audit);
                         let fname = format!("itme_{slug}_step{step}_selection_audit.csv");
                         self.save_text_with_dialog(&fname, "Multilevel Selection Audit CSV", "csv", &csv);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Macroevolutionary LTT & Trophic Markov Audit JSON (.json)")
+                        .on_hover_text("Export Pybus-Harvey gamma, Colless/Sackin balance, Van Valen survivorship CV, Foote turnover & 4x4 trophic-guild Markov matrix to JSON.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_macroevo_diversification_audit();
+                        let json = SimulationWorld::export_macroevo_diversification_audit_json(&audit);
+                        let fname = format!("itme_{slug}_step{step}_macroevo_audit.json");
+                        self.save_text_with_dialog(&fname, "Macroevo Diversification Audit JSON", "json", &json);
+                        ui.close_menu();
+                    }
+                    if ui
+                        .button("Macroevolutionary LTT & Foote Turnover CSV (.csv)")
+                        .on_hover_text("Export tick-by-tick Lineage-Through-Time richness, speciation splits, reticulations & Foote per-capita origination/extinction rates to CSV.")
+                        .clicked()
+                    {
+                        let audit = self.world.compute_macroevo_diversification_audit();
+                        let csv = SimulationWorld::export_macroevo_diversification_audit_csv(&audit);
+                        let fname = format!("itme_{slug}_step{step}_macroevo_ltt.csv");
+                        self.save_text_with_dialog(&fname, "Macroevo LTT Turnover CSV", "csv", &csv);
                         ui.close_menu();
                     }
                     ui.separator();

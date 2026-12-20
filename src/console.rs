@@ -52,6 +52,8 @@ pub struct ConsoleOptions {
     pub criticality_audit_csv_path: Option<String>,
     pub selection_audit_json_path: Option<String>,
     pub selection_audit_csv_path: Option<String>,
+    pub macroevo_audit_json_path: Option<String>,
+    pub macroevo_audit_csv_path: Option<String>,
     pub grand_trajectory: bool,
 }
 
@@ -82,6 +84,8 @@ impl Default for ConsoleOptions {
             criticality_audit_csv_path: None,
             selection_audit_json_path: None,
             selection_audit_csv_path: None,
+            macroevo_audit_json_path: None,
+            macroevo_audit_csv_path: None,
             grand_trajectory: false,
         }
     }
@@ -235,6 +239,23 @@ pub fn run_grand_trajectory_headless(opts: &ConsoleOptions) -> io::Result<()> {
             println!("[Export] Wrote ITME v23.0 multilevel selection & ETI policing audit CSV to: {cp}");
         }
     }
+    if opts.macroevo_audit_json_path.is_some() || opts.macroevo_audit_csv_path.is_some() {
+        let macro_audit = world.compute_macroevo_diversification_audit();
+        if let Some(ref jp) = opts.macroevo_audit_json_path {
+            write_file_creating_dirs(
+                jp,
+                &SimulationWorld::export_macroevo_diversification_audit_json(&macro_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 macroevolutionary diversification & trophic Markov audit JSON to: {jp}");
+        }
+        if let Some(ref cp) = opts.macroevo_audit_csv_path {
+            write_file_creating_dirs(
+                cp,
+                &SimulationWorld::export_macroevo_diversification_audit_csv(&macro_audit),
+            )?;
+            println!("[Export] Wrote ITME v23.0 macroevolutionary LTT & Foote turnover CSV to: {cp}");
+        }
+    }
     Ok(())
 }
 
@@ -265,6 +286,7 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
     let mut last_thermo_audit = None;
     let mut last_criticality_audit = None;
     let mut last_selection_audit = None;
+    let mut last_macroevo_audit = None;
     let mut svg_panels = Vec::new();
     let cam = Camera3D::default();
 
@@ -448,6 +470,9 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
         if opts.selection_audit_json_path.is_some() || opts.selection_audit_csv_path.is_some() {
             last_selection_audit = Some(world.compute_multilevel_selection_audit());
         }
+        if opts.macroevo_audit_json_path.is_some() || opts.macroevo_audit_csv_path.is_some() {
+            last_macroevo_audit = Some(world.compute_macroevo_diversification_audit());
+        }
     }
 
     if let Some(ref path) = opts.csv_path {
@@ -581,6 +606,27 @@ pub fn run_headless(opts: &ConsoleOptions) -> io::Result<()> {
             )?;
             println!(
                 "[Export] Wrote ITME v23.0 multilevel selection & ETI policing audit CSV to: {path}"
+            );
+        }
+    }
+
+    if let Some(ref audit) = last_macroevo_audit {
+        if let Some(ref path) = opts.macroevo_audit_json_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_macroevo_diversification_audit_json(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 macroevolutionary diversification & trophic Markov audit JSON to: {path}"
+            );
+        }
+        if let Some(ref path) = opts.macroevo_audit_csv_path {
+            write_file_creating_dirs(
+                path,
+                &SimulationWorld::export_macroevo_diversification_audit_csv(audit),
+            )?;
+            println!(
+                "[Export] Wrote ITME v23.0 macroevolutionary LTT & Foote turnover CSV to: {path}"
             );
         }
     }

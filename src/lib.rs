@@ -29,6 +29,7 @@ pub mod engine;
 pub mod geometry;
 #[cfg(feature = "gui")]
 pub mod gui;
+pub mod macroevo;
 pub mod model;
 pub mod organisms;
 pub mod phylogeny;

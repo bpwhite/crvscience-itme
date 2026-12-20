@@ -86,6 +86,8 @@ OPTIONS:
     --export-criticality-csv <FILE>     Export early-warning signals (AR1/Kendall tau) & Pettitt regime-shift criticality audit CSV
     --export-selection-audit-json <FILE>  Export multilevel Price selection partitioning, Crow I, Fisher rate & ETI policing audit JSON
     --export-selection-audit-csv <FILE>   Export multilevel Price selection partitioning & per-clade fitness/leverage CSV
+    --export-macroevo-audit-json <FILE>   Export macroevolutionary LTT, Pybus-Harvey gamma, Colless/Sackin balance, Van Valen CV & 4x4 trophic Markov audit JSON
+    --export-macroevo-audit-csv <FILE>    Export Lineage-Through-Time (LTT) & Foote per-capita origination/extinction turnover CSV
     -V, --version                 Print version information and exit
     -h, --help                    Print this help message"
     );
@@ -336,6 +338,22 @@ fn main() {
                     process::exit(2);
                 };
                 opts.selection_audit_csv_path = Some(val.clone());
+            }
+            "--export-macroevo-audit-json" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-macroevo-audit-json requires a file path.");
+                    process::exit(2);
+                };
+                opts.macroevo_audit_json_path = Some(val.clone());
+            }
+            "--export-macroevo-audit-csv" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("Error: --export-macroevo-audit-csv requires a file path.");
+                    process::exit(2);
+                };
+                opts.macroevo_audit_csv_path = Some(val.clone());
             }
             "--screenshot" => {
                 i += 1;
